@@ -1,0 +1,37 @@
+/* Biến màu và font thay cho giao diện của claude.ai */
+:root {
+  --color-bg: #F6F7F6;
+  --color-panel: #FFFFFF;
+  --color-fg: #1F2421;
+  --color-fg-muted: #66706A;
+  --color-border-line: #E3E7E4;
+  --color-ok: #2D9A5F;
+  --color-warn: #D69A2D;
+  --color-bad: #D45555;
+  --font-anthropic-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --cds-text-secondary: var(--color-fg-muted);
+  --cds-surface-popover: #FFFFFF;
+  --cds-shadow-popover: 0 6px 24px rgba(0,0,0,.12);
+  --cds-border: var(--color-border-line);
+  --cds-chart-axis: #C9D0CC;
+  --cds-ease-out: cubic-bezier(.2,.8,.2,1);
+  --cds-dur-slow: 400ms;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #151816;
+    --color-panel: #1E2220;
+    --color-fg: #E8ECEA;
+    --color-fg-muted: #9AA39E;
+    --color-border-line: #2E3431;
+    --cds-surface-popover: #262B28;
+    --cds-chart-axis: #3A413D;
+  }
+}
+html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); }
+.page { max-width: 1280px; margin: 0 auto; padding: 20px 16px 40px; box-sizing: border-box; }
+.dash-skeleton { color: transparent !important; background: linear-gradient(90deg, var(--color-border-line) 25%, color-mix(in srgb, var(--color-border-line) 50%, transparent) 50%, var(--color-border-line) 75%); background-size: 200% 100%; border-radius: 6px; animation: dash-sk 1.2s infinite linear; }
+@keyframes dash-sk { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.dash-select { font: inherit; color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 4px 8px; }
+.site-foot { text-align: center; font-size: 12px; color: var(--color-fg-muted); margin-top: 24px; }
