@@ -1,6 +1,6 @@
 /* Biến màu và font thay cho giao diện của claude.ai */
 :root {
-  --color-bg: #F6F7F6;
+  --color-bg: #FFFFFF;
   --color-panel: #FFFFFF;
   --color-fg: #1F2421;
   --color-fg-muted: #66706A;
@@ -16,18 +16,7 @@
   --cds-chart-axis: #C9D0CC;
   --cds-ease-out: cubic-bezier(.2,.8,.2,1);
   --cds-dur-slow: 400ms;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #151816;
-    --color-panel: #1E2220;
-    --color-fg: #E8ECEA;
-    --color-fg-muted: #9AA39E;
-    --color-border-line: #2E3431;
-    --cds-surface-popover: #262B28;
-    --cds-chart-axis: #3A413D;
-  }
+  color-scheme: light;
 }
 html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); }
 .page { max-width: 1280px; margin: 0 auto; padding: 20px 16px 40px; box-sizing: border-box; }
