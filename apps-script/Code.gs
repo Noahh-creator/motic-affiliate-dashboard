@@ -1,133 +1,135 @@
 /**
- * MOTIC Affiliate Dashboard - API đọc Google Sheet "Aff Target Planing".
- *
- * Cách dùng: dán file này vào Apps Script (Extensions > Apps Script trong chính Google Sheet),
- * rồi Deploy > New deployment > Web app:
- *   - Execute as: Me
- *   - Who has access: Anyone
- * Copy link Web app (.../exec) dán vào web/config.js.
- *
- * Web chỉ nhận đúng các vùng số liệu dưới đây, không lộ cả file sheet.
+ * MOTIC Dashboard: máy chủ kiểm tra đăng nhập Google rồi mới trả số.
+ * File này dán vào Apps Script, KHÔNG đưa lên GitHub.
+ * Cài đặt dự án > Thuộc tính tập lệnh:
+ *   CLIENT_ID       = client ID của Google Cloud
+ *   ALLOWED_EMAILS  = sep1@gmail.com, sep2@congty.com
+ *   SHEET_ID        = ID file sheet (bỏ qua nếu script gắn với sheet)
  */
-
-// ID của Google Sheet. Để trống nếu script được tạo từ chính sheet (Extensions > Apps Script).
-const SHEET_ID = '1OWBlpkBvF64kmDSpYabF22VL4tlYtXcYV5IFBWcwnZA';
-
-// Cho phép web đổi ô Tháng (F3). Đặt false nếu chỉ muốn web xem số.
-const ALLOW_MONTH_SWITCH = true;
-const MONTH_CELL = "'Aff Target Planing '!F3";
-
-// Các vùng dữ liệu, giống hệt dashboard trên claude.ai.
-const RANGES = {
-  kpi: "'Aff Target Planing '!A1:AI30",
-  sessions: "'Aff Target Planing '!A28:AC60",
-  nu: "'Shop Nữ'!A1:J200",
-  nam: "'Shop Nam'!A1:J200",
-  shp: "'Shopee'!A1:J200",
-  months: "'Aff Target Planing '!AF120:AF170",
-  history: 'SRC_VDO_WEEKLY!A1:M300',
-};
-// Bảng Target Live of phiên: cần cả link deal list trong ô.
-const GRID_RANGES = { live_plan: ["'Shop Nữ'!A1:J80", "'Shop Nam'!A1:J80"] };
-
-function doGet(e) {
-  const p = (e && e.parameter) || {};
-  let out;
-  try {
-    if (p.action === 'setMonth') out = setMonth_(p.month);
-    else out = readAll_();
-  } catch (err) {
-    out = { error: { message: String(err && err.message || err) } };
-  }
-  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
-}
-
+// ID sheet KHÔNG ghi trong code (repo công khai): đặt ở Thuộc tính tập lệnh SHEET_ID,
+// hoặc để trống nếu script được tạo từ chính sheet (Tiện ích mở rộng > Apps Script).
 function ss_() {
-  return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
+  const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
 }
 
-// Bỏ dòng/ô trống ở cuối, giống Google Sheets API.
-function trim_(values) {
-  const rows = values.map(function (r) {
+const RANGES = {
+  history: "SRC_VDO_WEEKLY!A1:M300",
+  kpi: "'Aff Target Planing '!A1:AI31",
+  months: "'Aff Target Planing '!AF120:AF170",
+  nam: "'Shop Nam'!A1:J201",
+  nu: "'Shop Nữ'!A1:J200",
+  shp: "'Shopee'!A1:J200",
+  sessions: "'Aff Target Planing '!A28:AC60",
+  runrate: "'Actual By Source'!A1:AL401",
+  pfm_koc_kol: "'PFM KOC/KOL Nữ'!A1:M60",
+  pfm_koc_kol_nam: "'PFM KOC/KOL Nam'!A1:M60"
+};
+const LIVE_PLAN = ["'Shop Nữ'!A1:J80", "'Shop Nam'!A1:J80"];
+
+function doPost(e) {
+  try {
+    const user = checkToken_(JSON.parse(e.postData.contents).idToken);
+    if (!user) return json_({ok: false, error: 'expired'});
+    if (allowed_().indexOf(user) === -1) return json_({ok: false, error: 'forbidden', email: user});
+    return json_({ok: true, email: user, data: readAll_()});
+  } catch (err) {
+    console.error(err);
+    return json_({ok: false, error: 'server'});
+  }
+}
+
+function json_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function allowed_() {
+  const list = PropertiesService.getScriptProperties().getProperty('ALLOWED_EMAILS') || '';
+  return list.split(/[,;\s]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(String);
+}
+
+// Hỏi Google xem token đăng nhập có thật, đúng ứng dụng và còn hạn không
+function checkToken_(token) {
+  if (!token) return null;
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token), {muteHttpExceptions: true});
+  if (res.getResponseCode() !== 200) return null;
+  const t = JSON.parse(res.getContentText());
+  const clientId = PropertiesService.getScriptProperties().getProperty('CLIENT_ID');
+  if (!clientId || t.aud !== clientId) return null;
+  if (t.iss !== 'accounts.google.com' && t.iss !== 'https://accounts.google.com') return null;
+  if (String(t.email_verified) !== 'true' || Number(t.exp) * 1000 < Date.now()) return null;
+  return String(t.email).toLowerCase();
+}
+
+function range_(ss, a1) {
+  const i = a1.lastIndexOf('!');
+  const name = a1.slice(0, i).replace(/^'|'$/g, '');
+  const sheet = ss.getSheetByName(name);
+  if (!sheet) throw new Error('Không thấy tab ' + name);
+  const m = a1.slice(i + 1).match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);
+  const col = function (s) { return s.split('').reduce(function (n, c) { return n * 26 + c.charCodeAt(0) - 64; }, 0); };
+  const r1 = Number(m[2]), c1 = col(m[1]);
+  const r2 = Math.min(Number(m[4]), sheet.getMaxRows()), c2 = Math.min(col(m[3]), sheet.getMaxColumns());
+  return {name: name, range: (r2 >= r1 && c2 >= c1) ? sheet.getRange(r1, c1, r2 - r1 + 1, c2 - c1 + 1) : null};
+}
+
+// Bỏ ô trống ở cuối dòng/cuối bảng, giống Google Sheets API
+function trim_(rows) {
+  const out = rows.map(function (r) {
     let n = r.length;
-    while (n > 0 && r[n - 1] === '') n--;
+    while (n && r[n - 1] === '') n--;
     return r.slice(0, n);
   });
-  let m = rows.length;
-  while (m > 0 && rows[m - 1].length === 0) m--;
-  return rows.slice(0, m);
+  while (out.length && !out[out.length - 1].length) out.pop();
+  return out;
 }
 
 function readAll_() {
   const ss = ss_();
-  const out = { fetchedAt: new Date().toISOString() };
+  const data = {};
   Object.keys(RANGES).forEach(function (id) {
     try {
-      out[id] = { range: RANGES[id], values: trim_(ss.getRange(RANGES[id]).getDisplayValues()) };
+      const r = range_(ss, RANGES[id]).range;
+      data[id] = {values: r ? trim_(r.getDisplayValues()) : []};
     } catch (err) {
-      out[id] = { error: { message: String(err && err.message || err) } };
+      data[id] = {error: String(err.message || err)};
     }
   });
-  Object.keys(GRID_RANGES).forEach(function (id) {
-    try {
-      out[id] = { sheets: GRID_RANGES[id].map(function (a1) { return grid_(ss, a1); }) };
-    } catch (err) {
-      out[id] = { error: { message: String(err && err.message || err) } };
-    }
-  });
-  return out;
-}
-
-// Trả về cùng dạng với Google Sheets API (sheets[].data[0].rowData[].values[].formattedValue / hyperlink).
-function grid_(ss, a1) {
-  const range = ss.getRange(a1);
-  const sheet = range.getSheet();
-  const shown = range.getDisplayValues();
-  const formulas = range.getFormulas();
-  const rich = range.getRichTextValues();
-  const rowData = shown.map(function (row, r) {
-    return {
-      values: row.map(function (v, c) {
-        const cell = { formattedValue: v };
-        const link = linkOf_(ss, sheet, rich[r][c], formulas[r][c]);
-        if (link) cell.hyperlink = link;
-        return cell;
-      }),
-    };
-  });
-  return { properties: { title: sheet.getName() }, data: [{ startRow: range.getRow() - 1, rowData: rowData }] };
-}
-
-// Link trong ô: link gắn sẵn, hoặc link trong công thức HYPERLINK(...).
-function linkOf_(ss, sheet, rt, formula) {
   try {
-    const u = rt && rt.getLinkUrl();
-    if (u) return u;
-  } catch (e) {}
-  if (!formula || !/HYPERLINK\s*\(/i.test(formula)) return null;
-  const body = formula.slice(formula.search(/HYPERLINK\s*\(/i));
-  const lit = body.match(/HYPERLINK\s*\(\s*"(https?:\/\/[^"]+)"/i);
-  if (lit) return lit[1];
-  // HYPERLINK('Tab'!$AL188&"";"...") hoặc HYPERLINK(AL188;...)
-  const ref = body.match(/HYPERLINK\s*\(\s*(?:'([^']+)'|([A-Za-z0-9_]+))?!?\$?([A-Z]+)\$?(\d+)/i);
-  if (!ref) return null;
-  const tab = ref[1] || (body.indexOf('!') > 0 ? ref[2] : null);
-  const sh = tab ? ss.getSheetByName(tab) : sheet;
-  if (!sh) return null;
-  const v = String(sh.getRange(ref[3] + ref[4]).getDisplayValue() || '').trim();
-  return /^https?:\/\//.test(v) ? v : null;
+    data.live_plan = {sheets: LIVE_PLAN.map(function (a1) {
+      const x = range_(ss, a1);
+      const text = x.range.getDisplayValues();
+      const rich = x.range.getRichTextValues();
+      const formulas = x.range.getFormulas();
+      return {properties: {title: x.name}, data: [{startRow: 0, rowData: text.map(function (row, i) {
+        return {values: row.map(function (v, j) {
+          const cell = {};
+          if (v !== '') cell.formattedValue = v;
+          let link = null;
+          const rt = rich[i][j];
+          if (rt) {
+            link = rt.getLinkUrl();
+            if (!link) rt.getRuns().some(function (run) { link = run.getLinkUrl(); return !!link; });
+          }
+          if (!link) {
+            const f = formulas[i][j].match(/HYPERLINK\(\s*"([^"]+)"/i);
+            if (f) link = f[1];
+          }
+          if (link) cell.hyperlink = link;
+          return cell;
+        })};
+      })}]};
+    })};
+  } catch (err) {
+    data.live_plan = {error: String(err.message || err)};
+  }
+  return data;
 }
 
-function setMonth_(month) {
-  if (!ALLOW_MONTH_SWITCH) return { error: { message: 'Web không được phép đổi tháng.' } };
-  const m = String(month || '').match(/^(\d{1,2})\/(\d{4})$/);
-  if (!m) return { error: { message: 'Tháng không hợp lệ: ' + month } };
-  const allowed = trim_(ss_().getRange(RANGES.months).getDisplayValues()).map(function (r) { return String(r[0] || '').trim(); });
-  const label = ('0' + m[1]).slice(-2) + '/' + m[2];
-  if (allowed.indexOf(label) < 0 && allowed.indexOf(Number(m[1]) + '/' + m[2]) < 0) {
-    return { error: { message: 'Tháng ' + label + ' không có trong danh sách tháng của sheet.' } };
-  }
-  ss_().getRange(MONTH_CELL).setValue(new Date(Number(m[2]), Number(m[1]) - 1, 1));
-  SpreadsheetApp.flush();
-  return { ok: true, month: label };
+// Chạy tay 1 lần trong trình soạn Apps Script để cấp quyền và kiểm tra đọc được sheet
+function kiemTra() {
+  const d = readAll_();
+  Object.keys(d).forEach(function (k) { console.log(k + ': ' + (d[k].error || 'OK')); });
+  console.log('Email được xem: ' + allowed_().join(', '));
+  UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=x', {muteHttpExceptions: true});
 }
