@@ -51,6 +51,7 @@
         document.getElementById('dash-root').hidden = false;
         document.getElementById('who').hidden = false;
         document.getElementById('who-mail').textContent = out.email;
+        document.getElementById('share-open').hidden = !out.isAdmin;
         lastLoad = Date.now();
         document.getElementById('who-time').textContent = 'Số lấy lúc ' + new Date().toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
       } else {
@@ -67,7 +68,88 @@
     }
     busy = false; cache = {}; schedule();
   }
+  // ---- Chia sẻ quyền xem (nút chỉ hiện với chủ dashboard; máy chủ kiểm tra lại) ----
+  const SHARE_ERR = {bad_email: 'Email không hợp lệ.', not_admin: 'Chỉ chủ dashboard mới chia sẻ được.',
+    is_admin: 'Không gỡ được chủ dashboard.', full: 'Danh sách đã đủ 100 email.'};
+  let dlg = null;
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  function say(text, bad) {
+    const m = dlg.querySelector('.share-msg');
+    m.textContent = text;
+    m.classList.toggle('bad', !!bad);
+  }
+  function showViewers(out) {
+    const ul = dlg.querySelector('ul');
+    ul.textContent = '';
+    out.admins.forEach((mail) => {
+      const li = el('li');
+      li.append(el('span', '', mail), el('em', '', 'Chủ dashboard'));
+      ul.append(li);
+    });
+    out.viewers.forEach((mail) => {
+      const li = el('li'), b = el('button', 'share-remove', 'Gỡ');
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        if (b.dataset.sure) share('remove', mail, 'Đã gỡ ' + mail);
+        else { b.dataset.sure = '1'; b.textContent = 'Bấm lần nữa để gỡ'; }
+      });
+      li.append(el('span', '', mail), b);
+      ul.append(li);
+    });
+  }
+  async function share(action, email, done) {
+    const lockable = () => dlg.querySelectorAll('input, button:not(.share-x)');
+    say('Đang xử lý…');
+    lockable().forEach((n) => { n.disabled = true; });
+    let ok = false;
+    try {
+      const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({idToken: token, action: action, email: email})});
+      const out = await res.json();
+      if (out.ok && out.viewers) { showViewers(out); say(done || ''); ok = true; }
+      else if (out.error === 'expired') { signOut('Phiên đăng nhập đã hết hạn, bạn đăng nhập lại.'); }
+      else say(SHARE_ERR[out.error] || 'Không thực hiện được, thử lại sau.', true);
+    } catch (e) { console.error(e); say('Không kết nối được máy chủ.', true); }
+    lockable().forEach((n) => { n.disabled = false; });
+    return ok;
+  }
+  function buildShare() {
+    const open = el('button', '', 'Chia sẻ');
+    open.type = 'button'; open.id = 'share-open'; open.hidden = true;
+    document.getElementById('logout').before(open);
+
+    dlg = el('dialog'); dlg.id = 'share';
+    const head = el('div', 'share-head'), x = el('button', 'share-x', '✕');
+    x.type = 'button'; x.setAttribute('aria-label', 'Đóng');
+    x.addEventListener('click', () => dlg.close());
+    head.append(el('h2', '', 'Chia sẻ quyền xem'), x);
+    const form = el('form'), input = el('input'), add = el('button', 'share-add', 'Thêm');
+    input.type = 'email'; input.required = true; input.placeholder = 'Nhập email Google của người xem'; input.setAttribute('aria-label', 'Email người xem');
+    add.type = 'submit';
+    form.append(input, add);
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const mail = input.value.trim().toLowerCase();
+      if (await share('add', mail, 'Đã thêm ' + mail + '. Gửi link dashboard cho họ.')) input.value = '';
+    });
+    const msg = el('p', 'share-msg'); msg.setAttribute('role', 'status');
+    const copy = el('button', 'share-copy', 'Sao chép link dashboard');
+    copy.type = 'button';
+    copy.addEventListener('click', () => {
+      const url = location.origin + location.pathname;
+      navigator.clipboard.writeText(url).then(() => say('Đã sao chép link.'), () => say(url));
+    });
+    dlg.append(head, form, msg, el('ul'), el('p', 'share-note', 'Chỉ cấp quyền xem dashboard này, không chia sẻ Google Sheet.'), copy);
+    document.body.append(dlg);
+    open.addEventListener('click', () => { say(''); dlg.querySelector('ul').textContent = ''; dlg.showModal(); share('list'); });
+  }
+
   function signOut(msg) {
+    if (dlg && dlg.open) dlg.close();
     token = null; raw = null; cache = {};
     sessionStorage.removeItem('motic_token');
     document.getElementById('dash-root').hidden = true;
@@ -97,6 +179,7 @@
   }} : null};
 
   window.addEventListener('load', () => {
+    buildShare();
     document.getElementById('logout').addEventListener('click', () => {
       if (window.google) google.accounts.id.disableAutoSelect();
       signOut('');

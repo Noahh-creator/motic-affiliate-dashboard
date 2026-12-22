@@ -11,3 +11,20 @@ body{padding:16px}
 #gate-msg{color:var(--color-bad);margin:16px 0 0}
 #who{display:flex;justify-content:flex-end;gap:8px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:0 auto 8px;max-width:1200px}
 #who button{border:1px solid var(--color-border-line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit}
+
+#share{width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:20px;border:1px solid var(--color-border-line);border-radius:16px;color:var(--color-fg);background:#fff;font:14px var(--font-anthropic-sans)}
+#share::backdrop{background:rgba(0,0,0,.35)}
+#share button{border:1px solid var(--color-border-line);background:#fff;color:var(--color-fg);border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}
+#share button:disabled{opacity:.5;cursor:default}
+.share-head{display:flex;justify-content:space-between;align-items:center}
+.share-head h2{margin:0;font-size:17px}
+#share form{display:flex;gap:8px;margin:14px 0 0}
+#share input{flex:1;min-width:0;padding:8px 12px;border:1px solid var(--color-border-line);border-radius:10px;font:inherit}
+#share .share-add{background:var(--color-fg);color:#fff;border-color:var(--color-fg)}
+.share-msg{min-height:18px;margin:8px 0;font-size:13px;color:var(--color-ok)}
+.share-msg.bad{color:var(--color-bad)}
+#share ul{list-style:none;margin:0;padding:0;max-height:240px;overflow:auto;border-top:1px solid var(--color-border-line)}
+#share li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--color-border-line)}
+#share li span{overflow-wrap:anywhere}
+#share li em{font-style:normal;font-size:12px;color:var(--color-fg-muted)}
+.share-note{font-size:12px;color:var(--color-fg-muted);margin:12px 0}
