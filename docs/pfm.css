@@ -1,0 +1,33 @@
+/* PFM KOC/KOL Actual tab */
+.mt.mt-view-pfm > .mt-boards-wrap,
+.mt.mt-view-pfm > .mt-top,
+.mt.mt-view-pfm > .mt-grid,
+.mt.mt-view-pfm > .mt-foot,
+.mt.mt-view-pfm .mt-nav .mt-sub,
+.mt.mt-view-pfm .mt-tools .mt-tool-month { display: none !important; }
+@container mt (max-width: 760px) {
+  .mt.mt-view-pfm .mt-tools { grid-template-columns: 1fr 1fr; }
+}
+
+.mt .mt-pfm { display: grid; gap: 12px; }
+.mt .mt-pfm-tiles { grid-template-columns: minmax(0, 1fr); }
+@container mt (min-width: 560px) {
+  .mt .mt-pfm-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.mt .mt-pfm-top3-card { grid-column: 1 / -1; }
+.mt .mt-pfm-top3 { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.mt .mt-pfm-top3-item { flex: 1 1 180px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--color-bg); min-width: 0; }
+.mt .mt-pfm-top3-rank { flex: none; width: 24px; height: 24px; border-radius: 999px; background: var(--color-panel); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: var(--color-fg-muted); }
+.mt .mt-pfm-top3-body { min-width: 0; }
+.mt .mt-pfm-top3-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt .mt-pfm-top3-gmv { font-size: 13px; color: var(--color-fg-muted); margin-top: 2px; }
+.mt .mt-pfm-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@container mt (min-width: 1080px) {
+  .mt .mt-pfm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.mt .mt-pfm-tbl td:first-child { width: auto; min-width: 0; max-width: none; font-weight: 600; color: var(--color-fg-muted); }
+.mt .mt-pfm-name { text-align: left; white-space: normal !important; font-weight: 600; max-width: 220px; }
+.mt .mt-pfm-progress { display: grid; gap: 4px; min-width: 90px; }
+.mt .mt-pfm-progress span { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--color-fg-muted); }
+.mt .mt-pfm-progress .mt-bar { margin-top: 0; }

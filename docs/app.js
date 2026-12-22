@@ -267,7 +267,7 @@
   });
 
   // ---------- toolbar: month switch, Excel export, refresh ----------
-  const SHEET_ID = '1OWBlpkBvF64kmDSpYabF22VL4tlYtXcYV5IFBWcwnZA'; // the "Aff Target Planing" spreadsheet
+  const SHEET_ID = ''; // bản web chỉ đọc, ID sheet nằm trong Apps Script
   const MONTH_CELL = "'Aff Target Planing '!F3"; // the sheet's own month selector cell
   const LIVE_IDS = ['kpi', 'sessions', 'nu', 'nam', 'shp', 'live_plan', 'months', 'history'];
   MT.toolMsg = MT.toolMsg || {text: '', tone: ''};
@@ -746,21 +746,19 @@
     const id = el.dataset.for;
     const d = dash.data(id);
     if (d.status === 'loading') { el.replaceChildren(); return; }
-    const msg = (text) => { const c = td('mt-empty', text); c.colSpan = 6; return h('tr', null, c); };
+    const msg = (text) => { const c = td('mt-empty', text); c.colSpan = 5; return h('tr', null, c); };
     if (d.status !== 'ok') { el.replaceChildren(msg(d.status === 'error' ? 'Không tải được phần này từ Google Sheet.' : '—')); return; }
     const rows = costRows(d).filter((x) => x.r.budget > 0);
     if (!rows.length) { el.replaceChildren(msg('Tab ' + NAMES[id] + ' chưa có ngân sách chi phí nào.')); return; }
     el.replaceChildren(...rows.map(({r, i}) => {
       const tr = h('tr', /^Tổng/i.test(r.name) ? 'is-total' : null);
       tr.setAttribute('data-key', enc('cost') + ',' + enc(r.name));
-      const over = r.run_rate != null && r.run_rate > r.budget;
       tr.append(
         td(null, h('div', null, r.name), h('div', 'mt-cell-chip', MT.chip(r.status, id, i))),
         td(null, MT.fmt(r.budget, 'vnd')),
         td(null, r.used == null ? '—' : MT.fmt(r.used, 'vnd')),
         td('mt-col-sm', r.used_pct == null ? '—' : MT.fmt(r.used_pct, 'pct0')),
-        td(r.remaining <= 0 ? 'is-over' : null, r.remaining == null ? '—' : MT.fmt(r.remaining, 'vnd')),
-        td(over ? 'is-over' : null, r.run_rate == null ? '—' : (over ? '▲ ' : '') + MT.fmt(r.run_rate, 'vnd')));
+        td(r.remaining <= 0 ? 'is-over' : null, r.remaining == null ? '—' : MT.fmt(r.remaining, 'vnd')));
       return tr;
     }));
   });

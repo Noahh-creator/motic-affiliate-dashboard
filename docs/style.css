@@ -305,7 +305,7 @@
 .mt-table .mt-col-sm { font-size: 11px; color: var(--color-fg-muted); font-weight: 500; }
 @container mt (max-width: 560px) {
   .mt-bud, .mt-bud thead, .mt-bud tbody { display: block; }
-  .mt-bud tr { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, .65fr) minmax(0, 1.1fr) minmax(0, 1.2fr); column-gap: 5px; }
+  .mt-bud tr { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, .65fr) minmax(0, 1.1fr); column-gap: 5px; }
   .mt-bud th:first-child { display: none; }
   .mt-bud th { padding: 4px 0 6px; border: 0; }
   .mt-bud thead tr { border-bottom: 1px solid var(--color-border-line); }

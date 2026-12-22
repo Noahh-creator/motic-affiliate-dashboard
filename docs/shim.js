@@ -1,156 +1,113 @@
-// Chạy dashboard ngoài claude.ai: thay cho phần "dash" của claude.ai bằng dữ liệu lấy từ Apps Script.
+/* Thay cho bộ máy dashboard của Claude: tải số từ Apps Script (chỉ khi đăng nhập đúng email). */
 (function () {
-  const CFG = window.MOTIC_CONFIG || {};
-  const API = String(CFG.apiUrl || '').trim();
-  const ALL_IDS = ['kpi', 'sessions', 'nu', 'nam', 'shp', 'live_plan', 'months', 'history'];
+  const loaders = {}, calcs = {}, draws = {}, listeners = [];
+  let raw = null, cache = {}, params = {shop: 'all'}, busy = false, token = null, queued = false, lastLoad = 0;
+  const EVERY = 5 * 60 * 1000; // tự đọc lại Google Sheet mỗi 5 phút
 
-  const loaders = {}, calcs = {}, draws = {}, dataHandlers = [];
-  const state = {}; // id -> {status, data, columns, message, refreshing}
-  ALL_IDS.forEach((id) => { state[id] = {status: 'loading', data: [], columns: [], message: '', refreshing: false}; });
-  let params = {};
-  let inflight = null;
-
-  const blank = (status, message) => ({status, data: [], columns: [], message: message || '', refreshing: false, truncated: false, meta: null});
-
-  function applyAnswer(id, answer) {
-    const prev = state[id];
-    if (!answer || answer.error) {
-      state[id] = blank('error', (answer && answer.error && answer.error.message) || 'Không có dữ liệu');
-      return;
-    }
-    try {
-      const L = loaders[id];
-      const out = L ? L({answer}) : answer;
-      const rows = out && Array.isArray(out.rows) ? out.rows : Array.isArray(out) ? out : [];
-      state[id] = {status: 'ok', data: rows, columns: (out && out.columns) || [], message: '', refreshing: false, truncated: false, meta: null};
-    } catch (e) {
-      console.error('[' + id + ']', e);
-      state[id] = Object.assign(blank('error', String(e && e.message || e)), prev && prev.status === 'ok' ? {} : {});
-    }
-  }
-
-  function fetchAll() {
-    if (inflight) return inflight;
-    if (!API) {
-      ALL_IDS.forEach((id) => { state[id] = blank('error', 'Chưa điền apiUrl trong config.js'); });
-      render();
-      return Promise.resolve();
-    }
-    ALL_IDS.forEach((id) => { if (state[id].status === 'ok') state[id].refreshing = true; });
-    render();
-    inflight = fetch(API + (API.includes('?') ? '&' : '?') + 'action=data&t=' + Date.now(), {redirect: 'follow'})
-      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then((json) => {
-        if (json && json.error && !json.kpi) throw new Error(json.error.message || 'Lỗi Apps Script');
-        ALL_IDS.forEach((id) => applyAnswer(id, json[id]));
-      })
-      .catch((e) => {
-        console.error(e);
-        ALL_IDS.forEach((id) => { if (state[id].status !== 'ok') state[id] = blank('error', String(e.message || e)); else state[id].refreshing = false; });
-      })
-      .finally(() => { inflight = null; render(); });
-    return inflight;
-  }
-
-  // ---- calc cache (recomputed on each render pass) ----
-  let calcCache = {};
-  function calcData(id) {
-    if (calcCache[id]) return calcCache[id];
-    const c = calcs[id];
-    const ins = c.inputs.map((i) => dash.data(i));
+  function data(id) {
+    if (cache[id]) return cache[id];
     let res;
-    const bad = ins.find((d) => d.status !== 'ok');
-    if (bad) res = {status: bad.status, data: null, columns: [], message: bad.message, refreshing: ins.some((d) => d.refreshing)};
-    else {
-      try {
-        const v = c.fn(...ins.map((d) => d.data));
-        res = {status: 'ok', data: v, columns: Array.isArray(v) && v[0] && typeof v[0] === 'object' ? Object.keys(v[0]) : [], message: '', refreshing: ins.some((d) => d.refreshing)};
-      } catch (e) {
-        console.error('[calc ' + id + ']', e);
-        res = {status: 'error', data: null, columns: [], message: String(e.message || e), refreshing: false};
-      }
-    }
-    return (calcCache[id] = res);
+    try {
+      if (loaders[id]) {
+        if (!raw) res = {status: 'loading', data: null};
+        else if (!raw[id] || raw[id].error) res = {status: 'error', data: null, error: (raw[id] || {}).error};
+        else { const r = loaders[id].fn({answer: raw[id]}); res = {status: 'ok', data: r.rows, columns: r.columns}; }
+      } else if (calcs[id]) {
+        const ins = calcs[id].inputs.map(data);
+        const bad = ins.find((x) => x.status !== 'ok');
+        res = bad ? {status: bad.status, data: null} : {status: 'ok', data: calcs[id].fn(...ins.map((x) => x.data))};
+      } else res = {status: 'loading', data: null};
+    } catch (e) { console.error(id, e); res = {status: 'error', data: null, error: e.message}; }
+    res.refreshing = busy;
+    cache[id] = res;
+    return res;
   }
-
-  function runDraw(name) {
-    const fn = draws[name];
-    if (!fn) return;
+  function draw(name, fn) {
+    if (fn) { draws[name] = fn; return; }
+    const f = draws[name];
+    if (!f) return;
     document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => {
-      try { fn(el); } catch (e) { console.error('[draw ' + name + ']', e); }
+      if (el.closest('[hidden]')) return;
+      try { f(el); el.classList.remove('dash-skeleton'); } catch (e) { console.error(name, e); }
     });
   }
+  function renderAll() {
+    listeners.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
+    Object.keys(draws).forEach((n) => draw(n));
+  }
+  const schedule = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; renderAll(); }, 0); };
 
-  let scheduled = false;
-  function render() {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(() => {
-      scheduled = false;
-      calcCache = {};
-      dataHandlers.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
-      Object.keys(draws).forEach(runDraw);
-    });
+  async function load() {
+    if (busy || !token) return;
+    busy = true; cache = {}; schedule();
+    let msg = '';
+    try {
+      const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({idToken: token})});
+      const out = await res.json();
+      if (out.ok) {
+        raw = out.data;
+        sessionStorage.setItem('motic_token', token);
+        document.getElementById('gate').hidden = true;
+        document.getElementById('dash-root').hidden = false;
+        document.getElementById('who').hidden = false;
+        document.getElementById('who-mail').textContent = out.email;
+        lastLoad = Date.now();
+        document.getElementById('who-time').textContent = 'Số lấy lúc ' + new Date().toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
+      } else {
+        msg = out.error === 'forbidden' ? 'Email ' + (out.email || '') + ' chưa được cấp quyền xem.'
+          : out.error === 'expired' ? 'Phiên đăng nhập đã hết hạn, bạn đăng nhập lại.'
+          : 'Máy chủ báo lỗi: ' + out.error;
+        signOut(msg);
+      }
+    } catch (e) {
+      console.error(e);
+      msg = 'Không tải được dữ liệu. Kiểm tra mạng và API_URL trong config.js.';
+      if (!raw) document.getElementById('gate-msg').textContent = msg;
+      else document.getElementById('who-time').textContent = 'Chưa cập nhật được, đang giữ số cũ';
+    }
+    busy = false; cache = {}; schedule();
+  }
+  function signOut(msg) {
+    token = null; raw = null; cache = {};
+    sessionStorage.removeItem('motic_token');
+    document.getElementById('dash-root').hidden = true;
+    document.getElementById('who').hidden = true;
+    document.getElementById('gate').hidden = false;
+    document.getElementById('gate-msg').textContent = msg || '';
   }
 
-  const dash = {
-    loader(id, o) { loaders[id] = o.fn; },
-    calc(id, o) { calcs[id] = o; },
-    data(id) {
-      if (calcs[id]) return calcData(id);
-      return state[id] || blank('missing');
-    },
-    onData(fn) { dataHandlers.push(fn); render(); },
-    draw(name, fn) {
-      if (fn) { draws[name] = fn; render(); } else runDraw(name);
-    },
-    refresh() { fetchAll(); },
-    params() { return params; },
-    setParams(p) { params = Object.assign({}, params, p); render(); },
-    resetParams() { params = {}; render(); },
-    setLink(id) { try { history.replaceState(null, '', '#' + id); } catch (e) {} },
-    colors: ['#8FD3AE', '#7FB2EE', '#F6B07A', '#F28DB2'],
+  window.dash = {
+    loader: (id, o) => { loaders[id] = o; },
+    calc: (id, o) => { calcs[id] = o; },
+    draw, data,
+    onData: (f) => { listeners.push(f); },
+    params: () => params,
+    setParams: (p) => { Object.assign(params, p); schedule(); },
+    resetParams: () => {},
+    setLink: (id) => { if (id) history.replaceState(null, '', '#' + id); },
+    refresh: () => { load(); },
+    colors: []
   };
-  window.dash = dash;
+  // chỉ có chức năng tải file; không ghi ngược vào Google Sheets
+  window.claude = {use: async (name) => name === 'downloads' ? {save: async ({filename, data}) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(data); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }} : null};
 
-  // ---- thay cho claude.use(): đổi tháng qua Apps Script, tải file bằng trình duyệt ----
-  window.claude = {
-    async use(name) {
-      if (name === 'mcp') {
-        return {
-          async callTool(_connector, tool, args) {
-            if (tool !== 'update_values') throw {code: 'tool_error', message: 'Không hỗ trợ'};
-            const serial = Number(args && args.values && args.values[0] && args.values[0][0]);
-            const d = new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
-            const label = String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear();
-            const r = await fetch(API + (API.includes('?') ? '&' : '?') + 'action=setMonth&month=' + encodeURIComponent(label), {redirect: 'follow'});
-            const j = await r.json().catch(() => ({error: {message: 'Phản hồi không hợp lệ'}}));
-            if (!r.ok || j.error) throw {code: 'tool_error', message: (j.error && j.error.message) || ('HTTP ' + r.status)};
-            return j;
-          },
-        };
-      }
-      if (name === 'downloads') {
-        return {
-          async save({filename, data}) {
-            const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
-            const a = document.createElement('a');
-            a.href = url; a.download = filename || 'download';
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
-          },
-        };
-      }
-      return null;
-    },
-  };
-
-  let rw = window.innerWidth;
-  window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - rw) > 4) { rw = window.innerWidth; render(); } });
-
-  // Tự làm mới định kỳ (phút), 0 = tắt
-  const every = Number(CFG.autoRefreshMinutes || 0);
-  if (every > 0) setInterval(() => { if (!document.hidden) fetchAll(); }, every * 60000);
-
-  document.addEventListener('DOMContentLoaded', fetchAll);
+  window.addEventListener('load', () => {
+    document.getElementById('logout').addEventListener('click', () => {
+      if (window.google) google.accounts.id.disableAutoSelect();
+      signOut('');
+    });
+    let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(renderAll, 200); });
+    setInterval(() => { if (!document.hidden) load(); }, EVERY);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > EVERY) load(); });
+    const saved = sessionStorage.getItem('motic_token');
+    if (saved) { token = saved; load(); }
+    if (!window.google) { document.getElementById('gate-msg').textContent = 'Không tải được nút đăng nhập Google. Tải lại trang.'; return; }
+    google.accounts.id.initialize({client_id: window.APP_CONFIG.CLIENT_ID, callback: (r) => { token = r.credential; document.getElementById('gate-msg').textContent = 'Đang kiểm tra quyền và tải số…'; load(); }});
+    google.accounts.id.renderButton(document.getElementById('gate-btn'), {theme: 'outline', size: 'large', text: 'signin_with', locale: 'vi'});
+  });
 })();

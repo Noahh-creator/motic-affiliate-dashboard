@@ -1,0 +1,13 @@
+:root{color-scheme:light;--color-fg:#1f2328;--color-fg-muted:#6b7280;--color-bg:#ffffff;--color-panel:#ffffff;--color-border-line:#e5e7eb;--color-ok:#1a7f37;--color-warn:#b7791f;--color-bad:#c53030;--font-anthropic-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+html,body{margin:0;background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans)}
+body{padding:16px}
+#dash-root{max-width:1200px;margin:0 auto}
+[hidden]{display:none !important}
+.mt-tool-month:not(.mt-rr-month){display:none !important}
+#gate{max-width:360px;margin:15vh auto;padding:32px 24px;border:1px solid var(--color-border-line);border-radius:16px;text-align:center}
+#gate h1{font-size:20px;margin:0 0 8px}
+#gate p{font-size:14px;color:var(--color-fg-muted);margin:0 0 20px}
+#gate-btn{display:flex;justify-content:center;min-height:44px}
+#gate-msg{color:var(--color-bad);margin:16px 0 0}
+#who{display:flex;justify-content:flex-end;gap:8px;align-items:center;font-size:12px;color:var(--color-fg-muted);margin:0 auto 8px;max-width:1200px}
+#who button{border:1px solid var(--color-border-line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit}
