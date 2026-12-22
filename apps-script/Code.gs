@@ -1,9 +1,10 @@
 /**
  * MOTIC Dashboard: máy chủ kiểm tra đăng nhập Google rồi mới trả số.
- * File này dán vào Apps Script, KHÔNG đưa lên GitHub.
+ * File này dán vào Apps Script; không ghi ID sheet hay email thật vào đây.
  * Cài đặt dự án > Thuộc tính tập lệnh:
  *   CLIENT_ID       = client ID của Google Cloud
- *   ALLOWED_EMAILS  = sep1@gmail.com, sep2@congty.com
+ *   ALLOWED_EMAILS  = sep1@gmail.com, sep2@congty.com   (nút Chia sẻ trên web tự sửa ô này)
+ *   ADMIN_EMAILS    = email chủ dashboard, người duy nhất được Chia sẻ / gỡ
  *   SHEET_ID        = ID file sheet (bỏ qua nếu script gắn với sheet)
  */
 // ID sheet KHÔNG ghi trong code (repo công khai): đặt ở Thuộc tính tập lệnh SHEET_ID,
@@ -29,10 +30,13 @@ const LIVE_PLAN = ["'Shop Nữ'!A1:J80", "'Shop Nam'!A1:J80"];
 
 function doPost(e) {
   try {
-    const user = checkToken_(JSON.parse(e.postData.contents).idToken);
+    const req = JSON.parse(e.postData.contents);
+    const user = checkToken_(req.idToken);
     if (!user) return json_({ok: false, error: 'expired'});
-    if (allowed_().indexOf(user) === -1) return json_({ok: false, error: 'forbidden', email: user});
-    return json_({ok: true, email: user, data: readAll_()});
+    const admin = admins_().indexOf(user) !== -1;
+    if (!admin && allowed_().indexOf(user) === -1) return json_({ok: false, error: 'forbidden', email: user});
+    if (req.action) return json_(admin ? share_(req.action, req.email) : {ok: false, error: 'not_admin'});
+    return json_({ok: true, email: user, isAdmin: admin, data: readAll_()});
   } catch (err) {
     console.error(err);
     return json_({ok: false, error: 'server'});
@@ -43,9 +47,39 @@ function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function allowed_() {
-  const list = PropertiesService.getScriptProperties().getProperty('ALLOWED_EMAILS') || '';
+function emails_(key) {
+  const list = PropertiesService.getScriptProperties().getProperty(key) || '';
   return list.split(/[,;\s]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(String);
+}
+function allowed_() { return emails_('ALLOWED_EMAILS'); }
+function admins_() { return emails_('ADMIN_EMAILS'); }
+
+// Xem / thêm / gỡ người xem. doPost chỉ gọi hàm này cho email trong ADMIN_EMAILS.
+function share_(action, email) {
+  if (['list', 'add', 'remove'].indexOf(action) === -1) return {ok: false, error: 'bad_action'};
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const admins = admins_();
+    let list = allowed_();
+    if (action !== 'list') {
+      const mail = String(email || '').trim().toLowerCase();
+      if (mail.length > 100 || !/^[^\s@,;<>"']+@[^\s@,;<>"']+\.[^\s@,;<>"']+$/.test(mail)) return {ok: false, error: 'bad_email'};
+      if (action === 'add' && list.indexOf(mail) === -1) {
+        if (list.length >= 100) return {ok: false, error: 'full'};
+        list.push(mail);
+      }
+      if (action === 'remove') {
+        if (admins.indexOf(mail) !== -1) return {ok: false, error: 'is_admin'};
+        list = list.filter(function (m) { return m !== mail; });
+      }
+      PropertiesService.getScriptProperties().setProperty('ALLOWED_EMAILS', list.join(', '));
+      console.log(action + ': ' + mail);
+    }
+    return {ok: true, admins: admins, viewers: list.filter(function (m) { return admins.indexOf(m) === -1; })};
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // Hỏi Google xem token đăng nhập có thật, đúng ứng dụng và còn hạn không
@@ -131,5 +165,6 @@ function kiemTra() {
   const d = readAll_();
   Object.keys(d).forEach(function (k) { console.log(k + ': ' + (d[k].error || 'OK')); });
   console.log('Email được xem: ' + allowed_().join(', '));
+  console.log('Chủ dashboard: ' + admins_().join(', '));
   UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=x', {muteHttpExceptions: true});
 }
