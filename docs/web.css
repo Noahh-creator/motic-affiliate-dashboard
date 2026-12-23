@@ -3,7 +3,8 @@ html,body{margin:0;background:#fff;color:var(--color-fg);font-family:var(--font-
 body{padding:16px}
 #dash-root{max-width:1200px;margin:0 auto}
 [hidden]{display:none !important}
-.mt-tool-month:not(.mt-rr-month){display:none !important}
+/* ô đổi tháng chỉ hiện với chủ dashboard (máy chủ kiểm tra lại) */
+body:not(.is-admin) .mt-tool-month:not(.mt-rr-month){display:none !important}
 #gate{max-width:360px;margin:15vh auto;padding:32px 24px;border:1px solid var(--color-border-line);border-radius:16px;text-align:center}
 #gate h1{font-size:20px;margin:0 0 8px}
 #gate p{font-size:14px;color:var(--color-fg-muted);margin:0 0 20px}

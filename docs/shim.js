@@ -1,7 +1,7 @@
 /* Thay cho bộ máy dashboard của Claude: tải số từ Apps Script (chỉ khi đăng nhập đúng email). */
 (function () {
   const loaders = {}, calcs = {}, draws = {}, listeners = [];
-  let raw = null, cache = {}, params = {shop: 'all'}, busy = false, token = null, queued = false, lastLoad = 0;
+  let raw = null, cache = {}, params = {shop: 'all'}, busy = false, token = null, queued = false, lastLoad = 0, isAdmin = false, again = false;
   const EVERY = 5 * 60 * 1000; // tự đọc lại Google Sheet mỗi 5 phút
 
   function data(id) {
@@ -40,14 +40,17 @@
   document.querySelectorAll('#runrate-view, #pfm-view').forEach((s) => new MutationObserver(() => { if (!s.hidden) schedule(); }).observe(s, {attributes: true, attributeFilter: ['hidden']}));
 
   async function load() {
-    if (busy || !token) return;
-    busy = true; cache = {}; schedule();
+    if (busy) { again = true; return; } // đang đọc dở: đọc thêm một lượt sau đó
+    if (!token) return;
+    again = false; busy = true; cache = {}; schedule();
     let msg = '';
     try {
       const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({idToken: token})});
       const out = await res.json();
       if (out.ok) {
         raw = out.data;
+        isAdmin = !!out.isAdmin;
+        document.body.classList.toggle('is-admin', isAdmin);
         sessionStorage.setItem('motic_token', token);
         document.getElementById('gate').hidden = true;
         document.getElementById('dash-root').hidden = false;
@@ -69,6 +72,7 @@
       else document.getElementById('who-time').textContent = 'Chưa cập nhật được, đang giữ số cũ';
     }
     busy = false; cache = {}; schedule();
+    if (again && token) load();
   }
   // ---- Chia sẻ quyền xem (nút chỉ hiện với chủ dashboard; máy chủ kiểm tra lại) ----
   const SHARE_ERR = {bad_email: 'Email không hợp lệ.', not_admin: 'Chỉ chủ dashboard mới chia sẻ được.',
@@ -152,7 +156,8 @@
 
   function signOut(msg) {
     if (dlg && dlg.open) dlg.close();
-    token = null; raw = null; cache = {};
+    token = null; raw = null; cache = {}; isAdmin = false;
+    document.body.classList.remove('is-admin');
     sessionStorage.removeItem('motic_token');
     document.getElementById('dash-root').hidden = true;
     document.getElementById('who').hidden = true;
@@ -172,8 +177,22 @@
     refresh: () => { load(); },
     colors: []
   };
-  // chỉ có chức năng tải file; không ghi ngược vào Google Sheets
-  window.claude = {use: async (name) => name === 'downloads' ? {save: async ({filename, data}) => {
+  // ---- Đổi tháng: thứ duy nhất web ghi vào Google Sheet (ô F3), qua máy chủ, chỉ chủ dashboard ----
+  const sheetWriter = {callTool: async (server, tool, args) => {
+    const d = new Date(Date.UTC(1899, 11, 30) + args.values[0][0] * 86400000);
+    const month = String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear();
+    let out;
+    try {
+      const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({idToken: token, action: 'month', month: month})});
+      out = await res.json();
+    } catch (e) { throw {code: 'server_unavailable'}; }
+    if (out.ok && out.month) return out;
+    if (out.error === 'expired') signOut('Phiên đăng nhập đã hết hạn, bạn đăng nhập lại.');
+    throw {code: 'tool_error', message: out.error === 'not_admin' ? 'chỉ chủ dashboard mới đổi được tháng'
+      : out.error === 'bad_month' ? 'tháng này không có trong danh sách' : 'máy chủ báo lỗi'};
+  }};
+  // tải file, và đổi tháng cho chủ dashboard
+  window.claude = {use: async (name) => name === 'mcp' ? (isAdmin ? sheetWriter : null) : name === 'downloads' ? {save: async ({filename, data}) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(data); a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
