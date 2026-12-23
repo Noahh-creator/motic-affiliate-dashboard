@@ -36,6 +36,8 @@
     Object.keys(draws).forEach((n) => draw(n));
   }
   const schedule = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; renderAll(); }, 0); };
+  // tab vừa mở ra thì vẽ lại (bản dashboard của Claude tự làm việc này)
+  document.querySelectorAll('#runrate-view, #pfm-view').forEach((s) => new MutationObserver(() => { if (!s.hidden) schedule(); }).observe(s, {attributes: true, attributeFilter: ['hidden']}));
 
   async function load() {
     if (busy || !token) return;

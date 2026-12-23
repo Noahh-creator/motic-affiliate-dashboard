@@ -657,8 +657,9 @@
       const g = svg.append('g').attr('transform', `translate(${size / 2},${size / 2})`);
       g.append('path').attr('class', 'mt-ring-track').attr('d', ring({startAngle: 0, endAngle: 2 * Math.PI}));
       if (pct > 0) {
-        g.append('path').attr('class', 'mt-ring-fill ' + MT.level(pct)).attr('d', ring({startAngle: 0, endAngle: 2 * Math.PI * Math.min(pct, 1)}))
+        const fill = g.append('path').attr('class', 'mt-ring-fill ' + MT.level(pct)).attr('d', ring({startAngle: 0, endAngle: 2 * Math.PI * Math.min(pct, 1)}))
           .attr('data-source', 'kpi').attr('data-field', 'pct').attr('data-row', i);
+        fill.node().mtArc = (t) => ring({startAngle: 0, endAngle: 2 * Math.PI * Math.min(pct, 1) * t});
       }
       if (exp != null) {
         const a = 2 * Math.PI * exp;
