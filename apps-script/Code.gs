@@ -26,6 +26,7 @@ const RANGES = {
   pfm_koc_kol: "'PFM KOC/KOL Nữ'!A1:M60",
   pfm_koc_kol_nam: "'PFM KOC/KOL Nam'!A1:M60"
 };
+const MONTH_TAB = 'Aff Target Planing '; // tab có ô chọn tháng F3
 const LIVE_PLAN = ["'Shop Nữ'!A1:J80", "'Shop Nam'!A1:J80"];
 
 function doPost(e) {
@@ -35,7 +36,10 @@ function doPost(e) {
     if (!user) return json_({ok: false, error: 'expired'});
     const admin = admins_().indexOf(user) !== -1;
     if (!admin && allowed_().indexOf(user) === -1) return json_({ok: false, error: 'forbidden', email: user});
-    if (req.action) return json_(admin ? share_(req.action, req.email) : {ok: false, error: 'not_admin'});
+    if (req.action) {
+      if (!admin) return json_({ok: false, error: 'not_admin'});
+      return json_(req.action === 'month' ? month_(req.month) : share_(req.action, req.email));
+    }
     return json_({ok: true, email: user, isAdmin: admin, data: readAll_()});
   } catch (err) {
     console.error(err);
@@ -77,6 +81,29 @@ function share_(action, email) {
       console.log(action + ': ' + mail);
     }
     return {ok: true, admins: admins, viewers: list.filter(function (m) { return admins.indexOf(m) === -1; })};
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Đổi tháng của báo cáo = ghi ô F3. Chỉ chủ dashboard (doPost đã chặn) và chỉ nhận tháng có trong danh sách cột AF.
+function month_(month) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const ss = ss_();
+    const norm = function (v) {
+      const m = String(v || '').trim().match(/^(\d{1,2})\/(\d{4})$/);
+      return m ? ('0' + m[1]).slice(-2) + '/' + m[2] : '';
+    };
+    const want = norm(month);
+    const list = range_(ss, RANGES.months).range.getDisplayValues().map(function (r) { return norm(r[0]); });
+    if (!want || list.indexOf(want) === -1) return {ok: false, error: 'bad_month'};
+    const serial = (Date.UTC(Number(want.slice(3)), Number(want.slice(0, 2)) - 1, 1) - Date.UTC(1899, 11, 30)) / 86400000;
+    ss.getSheetByName(MONTH_TAB).getRange('F3').setValue(serial);
+    SpreadsheetApp.flush();
+    console.log('month: ' + want);
+    return {ok: true, month: want};
   } finally {
     lock.releaseLock();
   }
