@@ -1,5 +1,6 @@
 /**
  * MOTIC Dashboard: máy chủ kiểm tra đăng nhập Google rồi mới trả số.
+ * Đăng nhập Google một lần trên mỗi máy, sau đó máy đó giữ một mã phiên. Gỡ email là huỷ mọi mã phiên của email đó.
  * File này dán vào Apps Script; không ghi ID sheet hay email thật vào đây.
  * Cài đặt dự án > Thuộc tính tập lệnh:
  *   CLIENT_ID       = client ID của Google Cloud
@@ -32,15 +33,22 @@ const LIVE_PLAN = ["'Shop Nữ'!A1:J80", "'Shop Nam'!A1:J80"];
 function doPost(e) {
   try {
     const req = JSON.parse(e.postData.contents);
-    const user = checkToken_(req.idToken);
+    sweep_();
+    const user = req.session ? checkSession_(req.session) : checkToken_(req.idToken);
     if (!user) return json_({ok: false, error: 'expired'});
     const admin = admins_().indexOf(user) !== -1;
     if (!admin && allowed_().indexOf(user) === -1) return json_({ok: false, error: 'forbidden', email: user});
+    if (req.action === 'logout') {
+      if (req.session) endSession_(user, req.session);
+      return json_({ok: true});
+    }
     if (req.action) {
       if (!admin) return json_({ok: false, error: 'not_admin'});
       return json_(req.action === 'month' ? month_(req.month) : share_(req.action, req.email));
     }
-    return json_({ok: true, email: user, isAdmin: admin, data: readAll_()});
+    const out = {ok: true, email: user, isAdmin: admin, data: readAll_()};
+    if (!req.session) out.session = newSession_(user);
+    return json_(out);
   } catch (err) {
     console.error(err);
     return json_({ok: false, error: 'server'});
@@ -58,6 +66,56 @@ function emails_(key) {
 function allowed_() { return emails_('ALLOWED_EMAILS'); }
 function admins_() { return emails_('ADMIN_EMAILS'); }
 
+// ---- Phiên đăng nhập: mỗi email một thuộc tính PHIEN_<email>, giữ mã băm của từng máy (tối đa 20 máy) ----
+const SESSION_PREFIX = 'PHIEN_';
+
+function hash_(s) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s));
+}
+function sessions_(email) {
+  return JSON.parse(PropertiesService.getScriptProperties().getProperty(SESSION_PREFIX + email) || '[]');
+}
+function saveSessions_(email, change) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const list = change(sessions_(email));
+    PropertiesService.getScriptProperties().setProperty(SESSION_PREFIX + email, JSON.stringify(list));
+  } finally {
+    lock.releaseLock();
+  }
+}
+function newSession_(email) {
+  const secret = Utilities.getUuid() + Utilities.getUuid();
+  saveSessions_(email, function (list) { return list.concat(hash_(secret)).slice(-20); });
+  return Utilities.base64EncodeWebSafe(email) + '.' + secret;
+}
+function checkSession_(session) {
+  const parts = String(session).split('.');
+  if (parts.length !== 2) return null;
+  let email;
+  try {
+    email = Utilities.newBlob(Utilities.base64DecodeWebSafe(parts[0])).getDataAsString();
+  } catch (err) {
+    return null;
+  }
+  return sessions_(email).indexOf(hash_(parts[1])) === -1 ? null : email;
+}
+function endSession_(email, session) {
+  const gone = hash_(String(session).split('.')[1]);
+  saveSessions_(email, function (list) { return list.filter(function (h) { return h !== gone; }); });
+}
+function dropSessions_(email) {
+  PropertiesService.getScriptProperties().deleteProperty(SESSION_PREFIX + email);
+}
+// Email không còn trong danh sách (gỡ bằng nút Chia sẻ hoặc sửa tay thuộc tính) thì mất hết phiên
+function sweep_() {
+  const keep = admins_().concat(allowed_());
+  PropertiesService.getScriptProperties().getKeys().forEach(function (k) {
+    if (k.indexOf(SESSION_PREFIX) === 0 && keep.indexOf(k.slice(SESSION_PREFIX.length)) === -1) dropSessions_(k.slice(SESSION_PREFIX.length));
+  });
+}
+
 // Xem / thêm / gỡ người xem. doPost chỉ gọi hàm này cho email trong ADMIN_EMAILS.
 function share_(action, email) {
   if (['list', 'add', 'remove'].indexOf(action) === -1) return {ok: false, error: 'bad_action'};
@@ -72,10 +130,12 @@ function share_(action, email) {
       if (action === 'add' && list.indexOf(mail) === -1) {
         if (list.length >= 100) return {ok: false, error: 'full'};
         list.push(mail);
+        dropSessions_(mail); // thêm lại thì phải đăng nhập lại
       }
       if (action === 'remove') {
         if (admins.indexOf(mail) !== -1) return {ok: false, error: 'is_admin'};
         list = list.filter(function (m) { return m !== mail; });
+        dropSessions_(mail);
       }
       PropertiesService.getScriptProperties().setProperty('ALLOWED_EMAILS', list.join(', '));
       console.log(action + ': ' + mail);
