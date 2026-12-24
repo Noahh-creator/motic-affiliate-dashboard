@@ -15,7 +15,8 @@ dash.loader('kpi', {description: 'Đọc 3 khối Shop Nữ / Shop Nam / Shopee:
   if (!V.length) throw new Error((answer && answer.error && (answer.error.message || answer.error)) || 'Google Sheets không trả về ô nào trong vùng này');
   const txt = (r, c) => (V[r] && V[r][c] != null ? String(V[r][c]).trim() : '');
   const shops = [{id: 'nu', name: 'Shop Nữ', c: 0}, {id: 'nam', name: 'Shop Nam', c: 10}, {id: 'shp', name: 'Shopee', c: 20}];
-  const map = [[/^GMV Aff/i, 'gmv_total'], [/^Tổng GMV/i, null], [/^(GMV Video|GMV)$/i, 'gmv_video'], [/^(Số )?video$/i, 'videos'],
+  const map = [[/^GMV Aff/i, 'gmv_total'], [/^Tổng GMV/i, null], [/^NMV Aff/i, 'nmv_total'], [/^NMV Video$/i, 'nmv_video'], [/^NMV Live$/i, 'nmv_live'],
+    [/^(GMV Video|GMV)$/i, 'gmv_video'], [/^(Số )?video$/i, 'videos'],
     [/^(Số )?KOC$/i, 'koc'], [/^GMV Live$/i, 'gmv_live'], [/^Số phiên/i, 'sessions'], [/^ROAS/i, 'roas'],
     [/^GMV Social$/i, 'gmv_social'], [/^Số bài/i, 'posts']];
   const columns = ['key', 'shop_id', 'shop', 'section', 'metric', 'label', 'unit', 'target', 'actual', 'pct', 'gap', 'expected', 'deviation', 'status'];

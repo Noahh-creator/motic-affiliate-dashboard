@@ -36,7 +36,7 @@
     }
     return String(v);
   };
-  const isMoney = (metric) => /^gmv/.test(metric);
+  const isMoney = (metric) => /^(gmv|nmv)/.test(metric);
   MT.val = (v, metric) => MT.fmt(v, isMoney(metric) ? 'vnd' : 'int');
 
   // ---------- small DOM helpers (used inside drawings only) ----------

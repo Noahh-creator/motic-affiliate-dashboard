@@ -131,6 +131,13 @@
 .mt-hero .mt-bar { height: 12px; background: rgba(255,255,255,.16); margin-top: 14px; position: relative; z-index: 1; }
 .mt-hero .mt-bar-fill { background: var(--mt-lime); }
 .mt-hero .mt-bar-mark { background: #fff; opacity: 1; top: -5px; bottom: -5px; }
+.mt-hero-nmv { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6px 12px; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.08); position: relative; z-index: 1; }
+.mt-hero-sm .mt-hero-nmv { flex-direction: column; align-items: flex-start; }
+.mt-hero-nmv .mt-k { display: block; font-size: 11px; opacity: .8; }
+.mt-hero-nmv > div > b { font-size: 18px; font-weight: 700; white-space: nowrap; }
+.mt-nmv-split { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.mt-nmv-split span { white-space: nowrap; }
+.mt-nmv-split b { font-weight: 650; }
 .mt-hero-legend { display: flex; justify-content: space-between; font-size: 11px; opacity: .8; margin-top: 6px; position: relative; z-index: 1; }
 
 /* Shop identity colors (pastel): Shop Nữ pink, Shop Nam blue, Shopee peach */
@@ -154,6 +161,7 @@
 .mt-board[class*="mt-shop-"] .mt-hero .mt-bar, .mt[class*="mt-shop-"] .mt-top .mt-hero .mt-bar { background: color-mix(in srgb, var(--color-fg) 10%, transparent); }
 .mt-board[class*="mt-shop-"] .mt-hero .mt-bar-fill, .mt[class*="mt-shop-"] .mt-top .mt-hero .mt-bar-fill { background: var(--shop-fill); }
 .mt-board[class*="mt-shop-"] .mt-hero .mt-bar-mark, .mt[class*="mt-shop-"] .mt-top .mt-hero .mt-bar-mark { background: var(--color-fg); }
+.mt-board[class*="mt-shop-"] .mt-hero .mt-hero-nmv, .mt[class*="mt-shop-"] .mt-top .mt-hero .mt-hero-nmv,
 .mt-board[class*="mt-shop-"] .mt-hero .mt-hero-stats > div, .mt[class*="mt-shop-"] .mt-top .mt-hero .mt-hero-stats > div { background: color-mix(in srgb, var(--color-panel) 62%, transparent); }
 .mt-board[class*="mt-shop-"] .mt-hero .mt-chip, .mt[class*="mt-shop-"] .mt-top .mt-hero .mt-chip { background: color-mix(in srgb, var(--color-panel) 78%, transparent); color: var(--color-fg-muted); }
 .mt-board[class*="mt-shop-"] .mt-hero .mt-chip::before, .mt[class*="mt-shop-"] .mt-top .mt-hero .mt-chip::before { background: currentColor; }
