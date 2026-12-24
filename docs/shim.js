@@ -3,6 +3,16 @@
   const loaders = {}, calcs = {}, draws = {}, listeners = [];
   let raw = null, cache = {}, params = {shop: 'all'}, busy = false, token = null, queued = false, lastLoad = 0, isAdmin = false, again = false;
   const EVERY = 5 * 60 * 1000; // tự đọc lại Google Sheet mỗi 5 phút
+  // Mã phiên do máy chủ cấp sau lần đăng nhập Google đầu tiên, giữ trên máy để lần sau khỏi đăng nhập lại
+  const KEY = 'motic_session';
+  let session = null;
+  try { session = localStorage.getItem(KEY); } catch (e) { /* trình duyệt chặn lưu: đăng nhập mỗi lần mở */ }
+  function keep(value) {
+    session = value;
+    try { if (value) localStorage.setItem(KEY, value); else localStorage.removeItem(KEY); } catch (e) { /* như trên */ }
+  }
+  const auth = (more) => Object.assign(session ? {session} : {idToken: token}, more);
+  const gateBusy = (on) => document.getElementById('gate').classList.toggle('busy', on);
 
   function data(id) {
     if (cache[id]) return cache[id];
@@ -41,17 +51,17 @@
 
   async function load() {
     if (busy) { again = true; return; } // đang đọc dở: đọc thêm một lượt sau đó
-    if (!token) return;
+    if (!token && !session) return;
     again = false; busy = true; cache = {}; schedule();
     let msg = '';
     try {
-      const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({idToken: token})});
+      const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(auth())});
       const out = await res.json();
       if (out.ok) {
+        if (out.session) keep(out.session);
         raw = out.data;
         isAdmin = !!out.isAdmin;
         document.body.classList.toggle('is-admin', isAdmin);
-        sessionStorage.setItem('motic_token', token);
         document.getElementById('gate').hidden = true;
         document.getElementById('dash-root').hidden = false;
         document.getElementById('who').hidden = false;
@@ -59,20 +69,22 @@
         document.getElementById('share-open').hidden = !out.isAdmin;
         lastLoad = Date.now();
         document.getElementById('who-time').textContent = 'Số lấy lúc ' + new Date().toLocaleTimeString('vi-VN', {hour: '2-digit', minute: '2-digit'});
-      } else {
-        msg = out.error === 'forbidden' ? 'Email ' + (out.email || '') + ' chưa được cấp quyền xem.'
-          : out.error === 'expired' ? 'Phiên đăng nhập đã hết hạn, bạn đăng nhập lại.'
-          : 'Máy chủ báo lỗi: ' + out.error;
-        signOut(msg);
+      } else if (out.error === 'forbidden' || out.error === 'expired') {
+        signOut(out.error === 'forbidden' ? 'Email ' + (out.email || '') + ' chưa được cấp quyền xem.' : 'Bạn đăng nhập lại để tiếp tục.');
+      } else { // lỗi tạm thời của máy chủ: giữ đăng nhập
+        gateBusy(false);
+        if (!raw) document.getElementById('gate-msg').textContent = 'Máy chủ đang lỗi, tải lại trang sau ít phút.';
+        else document.getElementById('who-time').textContent = 'Chưa cập nhật được, đang giữ số cũ';
       }
     } catch (e) {
       console.error(e);
       msg = 'Không tải được dữ liệu. Kiểm tra mạng và API_URL trong config.js.';
+      gateBusy(false);
       if (!raw) document.getElementById('gate-msg').textContent = msg;
       else document.getElementById('who-time').textContent = 'Chưa cập nhật được, đang giữ số cũ';
     }
     busy = false; cache = {}; schedule();
-    if (again && token) load();
+    if (again && (token || session)) load();
   }
   // ---- Chia sẻ quyền xem (nút chỉ hiện với chủ dashboard; máy chủ kiểm tra lại) ----
   const SHARE_ERR = {bad_email: 'Email không hợp lệ.', not_admin: 'Chỉ chủ dashboard mới chia sẻ được.',
@@ -114,10 +126,10 @@
     lockable().forEach((n) => { n.disabled = true; });
     let ok = false;
     try {
-      const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({idToken: token, action: action, email: email})});
+      const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(auth({action: action, email: email}))});
       const out = await res.json();
       if (out.ok && out.viewers) { showViewers(out); say(done || ''); ok = true; }
-      else if (out.error === 'expired') { signOut('Phiên đăng nhập đã hết hạn, bạn đăng nhập lại.'); }
+      else if (out.error === 'expired' || out.error === 'forbidden') { signOut('Bạn đăng nhập lại để tiếp tục.'); }
       else say(SHARE_ERR[out.error] || 'Không thực hiện được, thử lại sau.', true);
     } catch (e) { console.error(e); say('Không kết nối được máy chủ.', true); }
     lockable().forEach((n) => { n.disabled = false; });
@@ -157,8 +169,9 @@
   function signOut(msg) {
     if (dlg && dlg.open) dlg.close();
     token = null; raw = null; cache = {}; isAdmin = false;
+    keep(null);
+    gateBusy(false);
     document.body.classList.remove('is-admin');
-    sessionStorage.removeItem('motic_token');
     document.getElementById('dash-root').hidden = true;
     document.getElementById('who').hidden = true;
     document.getElementById('gate').hidden = false;
@@ -183,11 +196,11 @@
     const month = String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + d.getUTCFullYear();
     let out;
     try {
-      const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({idToken: token, action: 'month', month: month})});
+      const res = await fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(auth({action: 'month', month: month}))});
       out = await res.json();
     } catch (e) { throw {code: 'server_unavailable'}; }
     if (out.ok && out.month) return out;
-    if (out.error === 'expired') signOut('Phiên đăng nhập đã hết hạn, bạn đăng nhập lại.');
+    if (out.error === 'expired' || out.error === 'forbidden') signOut('Bạn đăng nhập lại để tiếp tục.');
     throw {code: 'tool_error', message: out.error === 'not_admin' ? 'chỉ chủ dashboard mới đổi được tháng'
       : out.error === 'bad_month' ? 'tháng này không có trong danh sách' : 'máy chủ báo lỗi'};
   }};
@@ -203,15 +216,16 @@
     buildShare();
     document.getElementById('logout').addEventListener('click', () => {
       if (window.google) google.accounts.id.disableAutoSelect();
+      // bấm Đăng xuất: huỷ luôn mã phiên của máy này ở máy chủ
+      if (session) fetch(window.APP_CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(auth({action: 'logout'}))}).catch(() => {});
       signOut('');
     });
     let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(renderAll, 200); });
     setInterval(() => { if (!document.hidden) load(); }, EVERY);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoad > EVERY) load(); });
-    const saved = sessionStorage.getItem('motic_token');
-    if (saved) { token = saved; load(); }
-    if (!window.google) { document.getElementById('gate-msg').textContent = 'Không tải được nút đăng nhập Google. Tải lại trang.'; return; }
-    google.accounts.id.initialize({client_id: window.APP_CONFIG.CLIENT_ID, callback: (r) => { token = r.credential; document.getElementById('gate-msg').textContent = 'Đang kiểm tra quyền và tải số…'; load(); }});
+    if (session) { gateBusy(true); document.getElementById('gate-msg').textContent = 'Đang mở dashboard…'; load(); }
+    if (!window.google) { if (!session) document.getElementById('gate-msg').textContent = 'Không tải được nút đăng nhập Google. Tải lại trang.'; return; }
+    google.accounts.id.initialize({client_id: window.APP_CONFIG.CLIENT_ID, callback: (r) => { keep(null); token = r.credential; document.getElementById('gate-msg').textContent = 'Đang kiểm tra quyền và tải số…'; load(); }});
     google.accounts.id.renderButton(document.getElementById('gate-btn'), {theme: 'outline', size: 'large', text: 'signin_with', locale: 'vi'});
   });
 })();

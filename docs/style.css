@@ -407,6 +407,8 @@
 .mt-alerts .t-warn .mt-dot { background: color-mix(in srgb, var(--color-warn) 18%, transparent); color: var(--color-warn); }
 .mt-alerts .t-ok .mt-dot { background: color-mix(in srgb, var(--color-ok) 15%, transparent); color: var(--color-ok); }
 .mt-alerts b { font-weight: 650; }
+.mt-alerts li.mt-alert-sep { display: block; grid-column: 1 / -1; margin-top: 6px; padding-top: 12px; border-top: 1px dashed var(--color-border-line); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--color-fg-muted); }
+.mt-alerts li.is-pending { color: var(--color-fg-muted); }
 
 .mt-empty { font-size: 13px; color: var(--color-fg-muted); padding: 8px 0; }
 .mt-foot { margin-top: 14px; font-size: 12px; color: var(--color-fg-muted); }

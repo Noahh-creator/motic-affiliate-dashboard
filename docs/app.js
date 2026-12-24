@@ -779,24 +779,28 @@
     const shops = shop === 'all' ? ['nu', 'nam', 'shp'] : [shop];
     const pre = (id) => (shop === 'all' ? h('span', 'mt-tag mt-shop-' + id, NAMES[id]) : '');
     const items = [];
-    const add = (tone, ...parts) => items.push({tone, parts});
+    // Chưa cập nhật = shop chưa có GMV thực đạt, hoặc dòng đó còn chờ nhập số: xếp xuống cuối
+    const noData = (id) => !((kpi.data.find((r) => r.key === id + ':gmv_total') || {}).actual > 0);
+    const add = (tone, id, waiting, ...parts) => items.push({tone, pending: waiting || noData(id), parts: [pre(id), ...parts]});
     // metrics behind / ahead of pace (per shop)
     const pr = pace.data.map((r, i) => ({r, i})).filter((x) => shops.includes(x.r.scope));
-    pr.filter((x) => x.r.vs_expected <= -0.2).sort((a, b) => a.r.vs_expected - b.r.vs_expected).slice(0, 3).forEach(({r, i}) => {
-      add('bad', pre(r.scope), (LABELS[r.metric] || r.metric) + ' mới đạt ', MT.b(MT.val(r.actual, r.metric), 'pace', 'actual', i),
+    const lag = pr.filter((x) => x.r.vs_expected <= -0.2).sort((a, b) => a.r.vs_expected - b.r.vs_expected);
+    const has = (x) => x.r.actual > 0 && !noData(x.r.scope);
+    lag.filter(has).slice(0, 3).concat(lag.filter((x) => !has(x)).slice(0, 3)).forEach(({r, i}) => {
+      add('bad', r.scope, !(r.actual > 0), (LABELS[r.metric] || r.metric) + ' mới đạt ', MT.b(MT.val(r.actual, r.metric), 'pace', 'actual', i),
         ' so với kỳ vọng ', MT.b(MT.val(r.expected, r.metric), 'pace', 'expected', i), ' (', MT.b(MT.fmt(r.vs_expected, 'spct'), 'pace', 'vs_expected', i), ').');
     });
     const best = pr.filter((x) => x.r.vs_expected >= 0.05).sort((a, b) => b.r.vs_expected - a.r.vs_expected)[0];
-    if (best) add('ok', pre(best.r.scope), (LABELS[best.r.metric] || best.r.metric) + ' đang nhanh hơn kỳ vọng ',
+    if (best) add('ok', best.r.scope, false, (LABELS[best.r.metric] || best.r.metric) + ' đang nhanh hơn kỳ vọng ',
       MT.b(MT.fmt(best.r.vs_expected, 'spct'), 'pace', 'vs_expected', best.i), ' (', MT.b(MT.val(best.r.actual, best.r.metric), 'pace', 'actual', best.i), ').');
     // live sessions
     if (sess.status === 'ok') sess.data.forEach((r, i) => {
       if (!shops.includes(r.shop_id)) return;
-      if (r.no_result > 0) add('warn', pre(r.shop_id), MT.b(MT.fmt(r.no_result, 'int'), 'sess_sum', 'no_result', i), ' phiên Live đã qua ngày nhưng GMV vẫn bằng 0: cần nhập kết quả phiên.');
-      if (r.sessions > 0 && r.shortfall > 0) add('warn', pre(r.shop_id), 'Plan phiên Live còn thiếu ', MT.b(MT.fmt(r.shortfall, 'vnd'), 'sess_sum', 'shortfall', i),
+      if (r.no_result > 0) add('warn', r.shop_id, true, MT.b(MT.fmt(r.no_result, 'int'), 'sess_sum', 'no_result', i), ' phiên Live đã qua ngày nhưng GMV vẫn bằng 0: cần nhập kết quả phiên.');
+      if (r.sessions > 0 && r.shortfall > 0) add('warn', r.shop_id, false, 'Plan phiên Live còn thiếu ', MT.b(MT.fmt(r.shortfall, 'vnd'), 'sess_sum', 'shortfall', i),
         ' so với target Live ', MT.b(MT.fmt(r.live_target, 'vnd'), 'sess_sum', 'live_target', i), '.');
-      if (!r.sessions && r.live_target > 0) add('warn', pre(r.shop_id), 'Có target Live ', MT.b(MT.fmt(r.live_target, 'vnd'), 'sess_sum', 'live_target', i), ' nhưng chưa có phiên nào trong plan.');
-      if (r.no_date > 0) add('warn', pre(r.shop_id), MT.b(MT.fmt(r.no_date, 'int'), 'sess_sum', 'no_date', i), ' phiên chưa có ngày live.');
+      if (!r.sessions && r.live_target > 0) add('warn', r.shop_id, true, 'Có target Live ', MT.b(MT.fmt(r.live_target, 'vnd'), 'sess_sum', 'live_target', i), ' nhưng chưa có phiên nào trong plan.');
+      if (r.no_date > 0) add('warn', r.shop_id, true, MT.b(MT.fmt(r.no_date, 'int'), 'sess_sum', 'no_date', i), ' phiên chưa có ngày live.');
     });
     // budgets at risk and slowest PIC
     shops.forEach((id) => {
@@ -804,7 +808,7 @@
       if (dd.status !== 'ok') return;
       dd.data.forEach((r, i) => {
         if (r.table === 'cost' && /nguy cơ vượt/i.test(r.status || '')) {
-          add('bad', pre(id), r.name + ' đã dùng ', MT.b(MT.fmt(r.used, 'vnd'), id, 'used', i), ' / ', MT.b(MT.fmt(r.budget, 'vnd'), id, 'budget', i),
+          add('bad', id, false, r.name + ' đã dùng ', MT.b(MT.fmt(r.used, 'vnd'), id, 'used', i), ' / ', MT.b(MT.fmt(r.budget, 'vnd'), id, 'budget', i),
             ', run rate cuối tháng ', MT.b(MT.fmt(r.run_rate, 'vnd'), id, 'run_rate', i), ' (vượt ngân sách).');
         }
       });
@@ -812,14 +816,16 @@
         .sort((a, b) => a.r.video_pct - b.r.video_pct);
       if (pics[0]) {
         const {r, i} = pics[0];
-        add('warn', pre(id), 'PIC ' + r.name + ' mới đạt ', MT.b(MT.fmt(r.video_pct, 'pct'), id, 'video_pct', i), ' video (',
+        add('warn', id, !(r.video_actual > 0), 'PIC ' + r.name + ' mới đạt ', MT.b(MT.fmt(r.video_pct, 'pct'), id, 'video_pct', i), ' video (',
           MT.mark(MT.fmt(r.video_actual, 'int'), id, 'video_actual', i), '/', MT.mark(MT.fmt(r.video_target, 'int'), id, 'video_target', i), ').');
       }
     });
     const order = {bad: 0, warn: 1, ok: 2};
     items.sort((a, b) => order[a.tone] - order[b.tone]);
     if (!items.length) { el.replaceChildren(h('li', 'mt-empty', 'Không có gì cần chú ý.')); return; }
-    el.replaceChildren(...items.slice(0, 10).map((it) => h('li', 't-' + it.tone,
-      h('span', 'mt-dot', it.tone === 'ok' ? '↑' : '!'), h('span', null, ...it.parts))));
+    const li = (it) => h('li', 't-' + it.tone + (it.pending ? ' is-pending' : ''),
+      h('span', 'mt-dot', it.tone === 'ok' ? '↑' : '!'), h('span', null, ...it.parts));
+    const done = items.filter((it) => !it.pending).slice(0, 10), waiting = items.filter((it) => it.pending).slice(0, 8);
+    el.replaceChildren(...done.map(li), ...(waiting.length ? [h('li', 'mt-alert-sep', 'Chưa cập nhật số'), ...waiting.map(li)] : []));
   });
 })();
