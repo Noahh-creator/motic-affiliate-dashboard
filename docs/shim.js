@@ -14,6 +14,77 @@
   const auth = (more) => Object.assign(session ? {session} : {idToken: token}, more);
   const gateBusy = (on) => document.getElementById('gate').classList.toggle('busy', on);
 
+  // ---- Không lấy số của tháng khác ----
+  // Khi sheet báo "File LIVE (TTS) đang chọn tháng khác", số Live của TikTok là của tháng đó: bỏ đi.
+  // Tab PFM KOC/KOL không lọc theo tháng: shop chưa có video trong tháng đang chọn thì để trống.
+  const TTS = {nu: true, nam: true};
+  const PFM_SHOP = {pfm_koc_kol: 'nu', pfm_koc_kol_nam: 'nam', pfm_summary: 'nu', pfm_summary_nam: 'nam'};
+  function monthInfo(kpi) {
+    const row = (key) => kpi.find((r) => r.key === key) || {};
+    const m = String(row('meta:month').label || '').match(/^(\d{1,2})\/(\d{4})$/);
+    if (!m) return null;
+    return {
+      period: m[2] + '-' + m[1].padStart(2, '0'),
+      label: 'Tháng ' + Number(m[1]) + '/' + m[2],
+      liveStale: /File LIVE \(TTS\) đang chọn tháng khác/.test(row('meta:warning').label || ''),
+      noVideo: (shop) => !(row(shop + ':gmv_video').actual > 0) && !(row(shop + ':videos').actual > 0)
+    };
+  }
+  const zero = (row, keys) => keys.forEach((k) => { if (row[k] != null) row[k] = 0; });
+  function dropLive(kpi) {
+    const cut = (row, minus) => {
+      if (!row || row.actual == null) return;
+      const actual = minus == null ? 0 : Math.max(0, row.actual - minus);
+      if (actual === row.actual) return;
+      const has = row.target > 0;
+      Object.assign(row, {actual, pct: has ? actual / row.target : null, gap: row.target == null ? null : row.target - actual,
+        deviation: row.expected == null ? null : actual - row.expected, status: has ? 'Chưa có số' : 'Chưa có target'});
+    };
+    Object.keys(TTS).forEach((shop) => {
+      const get = (metric) => kpi.find((r) => r.key === shop + ':' + metric);
+      const live = get('gmv_live'), nmv = get('nmv_live'), roas = get('roas');
+      cut(get('gmv_total'), (live && live.actual) || 0);
+      cut(get('nmv_total'), (nmv && nmv.actual) || 0);
+      cut(live); cut(nmv); cut(get('sessions'));
+      if (roas) roas.actual = null;
+    });
+    const warn = kpi.find((r) => r.key === 'meta:warning');
+    if (warn) warn.label = warn.label.replace('đang chọn tháng khác', 'đang chọn tháng khác (web đã ẩn số Live của tháng đó)');
+  }
+  function guard(id, rows) {
+    let info;
+    if (id === 'kpi') info = monthInfo(rows);
+    else { const k = data('kpi'); info = k.status === 'ok' ? monthInfo(k.data) : null; }
+    if (!info) return rows;
+    const shop = PFM_SHOP[id];
+    if (shop) {
+      if (!info.noVideo(shop)) return rows;
+      if (!/^pfm_summary/.test(id)) return [];
+      return ['old', 'new'].map((block) => ({block, month: info.label, warn: '⚠ ' + info.label + ' chưa có dữ liệu video nên bảng PFM để trống.',
+        product_count: null, product_gmv: null, quality_video_total: null, video_pfm_total: null, pfm_rate: null,
+        koc_count: null, koc_gmv: null, koc_share_of_product: null, top_koc_id: null, top_koc_gmv: null, top_koc_share: null}));
+    }
+    if (!info.liveStale) return rows;
+    const inMonth = (r) => !!r.date_iso && r.date_iso.indexOf(info.period) === 0;
+    if (id === 'kpi') dropLive(rows);
+    else if (id === 'sessions') return rows.filter((r) => !TTS[r.shop_id] || inMonth(r));
+    else if (id === 'live_plan') {
+      const kept = rows.filter((r) => !TTS[r.shop_id] || r.is_total || inMonth(r));
+      kept.filter((t) => t.is_total && TTS[t.shop_id]).forEach((t) => {
+        const mine = kept.filter((r) => r.shop_id === t.shop_id && !r.is_total);
+        ['gmv_target', 'booking', 'gmv_actual'].forEach((k) => { t[k] = mine.reduce((sum, r) => sum + (r[k] || 0), 0); });
+        t.gmv_pct = t.gmv_target > 0 ? t.gmv_actual / t.gmv_target : null;
+      });
+      return kept;
+    } else if (id === 'nu' || id === 'nam') {
+      rows.forEach((r) => {
+        if (r.table === 'cost' && r.group === 'Live') { zero(r, ['used', 'used_pct', 'run_rate', 'run_rate_pct']); r.remaining = r.budget; }
+        if (/^week_live/.test(r.table)) zero(r, ['gmv_actual', 'gmv_pct', 'qty_actual', 'qty_pct']);
+      });
+    }
+    return rows;
+  }
+
   function data(id) {
     if (cache[id]) return cache[id];
     let res;
@@ -21,11 +92,11 @@
       if (loaders[id]) {
         if (!raw) res = {status: 'loading', data: null};
         else if (!raw[id] || raw[id].error) res = {status: 'error', data: null, error: (raw[id] || {}).error};
-        else { const r = loaders[id].fn({answer: raw[id]}); res = {status: 'ok', data: r.rows, columns: r.columns}; }
+        else { const r = loaders[id].fn({answer: raw[id]}); res = {status: 'ok', data: guard(id, r.rows), columns: r.columns}; }
       } else if (calcs[id]) {
         const ins = calcs[id].inputs.map(data);
         const bad = ins.find((x) => x.status !== 'ok');
-        res = bad ? {status: bad.status, data: null} : {status: 'ok', data: calcs[id].fn(...ins.map((x) => x.data))};
+        res = bad ? {status: bad.status, data: null} : {status: 'ok', data: guard(id, calcs[id].fn(...ins.map((x) => x.data)))};
       } else res = {status: 'loading', data: null};
     } catch (e) { console.error(id, e); res = {status: 'error', data: null, error: e.message}; }
     res.refreshing = busy;
