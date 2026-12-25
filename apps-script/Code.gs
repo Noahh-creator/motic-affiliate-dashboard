@@ -17,12 +17,13 @@ function ss_() {
 
 const RANGES = {
   history: "SRC_VDO_WEEKLY!A1:M300",
-  kpi: "'Aff Target Planing '!A1:AI31",
+  kpi: "'Aff Target Planing '!A1:AI150",
   months: "'Aff Target Planing '!AF120:AF170",
   nam: "'Shop Nam'!A1:J201",
   nu: "'Shop Nữ'!A1:J200",
   shp: "'Shopee'!A1:J200",
   sessions: "'Aff Target Planing '!A28:AC60",
+  shp_tk: "'Aff Target Planing '!U1:AD150",
   runrate: "'Actual By Source'!A1:AL401",
   pfm_koc_kol: "'PFM KOC/KOL Nữ'!A1:M60",
   pfm_koc_kol_nam: "'PFM KOC/KOL Nam'!A1:M60"
