@@ -2,6 +2,7 @@
 (function () {
   const MT = (window.MT = window.MT || {});
   MT.weekKind = MT.weekKind || 'video';
+  MT.costKind = MT.costKind || 'video';
 
   const NAMES = {all: 'Tổng 3 shop', nu: 'Shop Nữ', nam: 'Shop Nam', shp: 'Shopee'};
   const LABELS = {gmv_total: 'GMV Aff', gmv_video: 'GMV Video', gmv_live: 'GMV Live', gmv_social: 'GMV Social',
@@ -60,7 +61,7 @@
   MT.b = (text, src, field, row) => h('b', null, MT.mark(text, src, field, row));
   MT.tone = (s) => {
     const t = String(s || '').toLowerCase();
-    if (/nguy cơ vượt|chậm tiến độ|chưa đạt|vượt/.test(t)) return 'bad';
+    if (/nguy cơ vượt|chậm tiến độ|chưa đạt|không đạt|vượt/.test(t)) return 'bad';
     if (/chậm nhẹ|gần đạt|chờ nhập|chưa có số/.test(t)) return 'warn';
     if (/đúng tiến độ|hoàn thành|trong ngân sách|^đạt/.test(t)) return 'ok';
     return 'mute';
@@ -220,20 +221,31 @@
   const syncSeg = () => {
     const shop = MT.shop();
     if (MT.weekKind === 'social' && shop !== 'shp') MT.weekKind = 'video';
-    document.querySelectorAll('.mt-seg button').forEach((b) => {
+    document.querySelectorAll('.mt-seg button[data-kind]').forEach((b) => {
       b.hidden = !!b.dataset.only && b.dataset.only !== shop;
       b.classList.toggle('is-on', b.dataset.kind === MT.weekKind);
       b.setAttribute('aria-pressed', b.dataset.kind === MT.weekKind ? 'true' : 'false');
     });
     document.querySelectorAll('[data-kind-label]').forEach((t) => { t.hidden = t.dataset.kindLabel !== MT.weekKind; });
   };
-  document.querySelectorAll('.mt-seg button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.mt-seg button[data-kind]').forEach((b) => b.addEventListener('click', () => {
     MT.weekKind = b.dataset.kind;
     syncSeg();
     dash.draw('week_gmv');
     dash.draw('week_qty');
     dash.draw('week_tbl');
   }));
+  // tab Video / Live của thẻ chi phí
+  const syncCost = () => document.querySelectorAll('.mt-seg button[data-cost]').forEach((b) => {
+    b.classList.toggle('is-on', b.dataset.cost === MT.costKind);
+    b.setAttribute('aria-pressed', b.dataset.cost === MT.costKind ? 'true' : 'false');
+  });
+  document.querySelectorAll('.mt-seg button[data-cost]').forEach((b) => b.addEventListener('click', () => {
+    MT.costKind = b.dataset.cost;
+    syncCost();
+    dash.draw('cost_rows');
+  }));
+  syncCost();
 
   // theme: pick the dark-surface greens when the dashboard text is light
   let ctx = null;
@@ -269,7 +281,7 @@
   // ---------- toolbar: month switch, Excel export, refresh ----------
   const SHEET_ID = ''; // bản web chỉ đọc, ID sheet nằm trong Apps Script
   const MONTH_CELL = "'Aff Target Planing '!F3"; // the sheet's own month selector cell
-  const LIVE_IDS = ['kpi', 'sessions', 'nu', 'nam', 'shp', 'live_plan', 'months', 'history'];
+  const LIVE_IDS = ['kpi', 'sessions', 'nu', 'nam', 'shp', 'shp_tk', 'live_plan', 'months', 'history'];
   MT.toolMsg = MT.toolMsg || {text: '', tone: ''};
   const say = (text, tone) => { MT.toolMsg = {text, tone: tone || ''}; dash.draw('tool_msg'); };
   const hhmm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -340,6 +352,25 @@
     const T = (key, label, type, width) => ({key, label, type, width});
     const shopRows = (fn) => ['nu', 'nam', 'shp'].flatMap((id) => rows(id).filter(fn).map((r) => ({...r, shop: NAMES[id]})));
     const kind = (t) => ({video: 'Video', live: 'Live', social: 'Social'})[t.replace(/^week_/, '').replace(/_total$/, '')] || t;
+    const sp = (id, table) => rows(id).filter((r) => r.table === table);
+    const shopee = [
+      {name: 'Shopee theo kênh', columns: [T('name', 'Kênh', null, 10), T('target', 'GMV target', 'int', 15), T('actual', 'GMV thực đạt', 'int', 15), T('pct', '% GMV', 'pct', 9),
+        T('gap', 'GAP', 'int', 15), T('run_rate', 'Run rate', 'int', 15), T('run_rate_pct', '% run rate', 'pct', 11), T('nmv', 'NMV', 'int', 15), T('status', 'Status', null, 16)], rows: sp('shp', 'sp_channel')},
+      {name: 'Shopee theo tuần', columns: [T('name', 'Tuần', null, 20), T('target', 'Target', 'int', 15), T('actual', 'Thực đạt', 'int', 15), T('pct', '% GMV', 'pct', 9),
+        T('gap', 'GAP', 'int', 15), T('nmv', 'NMV', 'int', 15), T('status', 'Status', null, 16)], rows: sp('shp', 'sp_week').map((r) => ({...r, name: r.name.replace(/^Week\s*/i, 'Tuần ')}))},
+      {name: 'Shopee chi phí ROAS', columns: [T('name', 'Kênh', null, 10), T('booking', 'Booking fee', 'int', 14), T('commission', 'Hoa hồng', 'int', 14), T('cost', 'Tổng cost', 'int', 14),
+        T('roas', 'ROAS', 'dec', 9), T('roas_target', 'ROAS mục tiêu', 'dec', 14), T('cost_pct', '% cost/GMV', 'pct', 12), T('status', 'Status', null, 12)], rows: sp('shp', 'sp_roas')},
+      {name: 'Shopee ngân sách', columns: [T('name', 'Chỉ tiêu', null, 20), T('budget', 'Ngân sách', 'int', 15), T('used', 'Đã dùng', 'int', 15), T('used_pct', '% dùng', 'pct', 9),
+        T('run_rate', 'Run rate', 'int', 15), T('run_rate_pct', '% run rate', 'pct', 11), T('remaining', 'Còn lại', 'int', 15), T('status', 'Status', null, 18)],
+        rows: sp('shp', 'sp_budget').map((r) => (r.unit === '%' ? {...r, budget: MT.fmt(r.budget, 'pct'), used: MT.fmt(r.used, 'pct')} : r))},
+      {name: 'Shopee KOL plan', columns: [T('name', 'Name KOL', null, 24), T('kol_id', 'ID KOL', null, 24), T('tier', 'Tier', null, 15), T('text', 'Dealist', null, 30),
+        T('booking', 'Booking fee', 'int', 13), T('cms', 'Cms', 'pct', 8), T('target', 'GMV target', 'int', 15), T('roas_target', 'ROAS mục tiêu', 'dec', 14)], rows: sp('shp', 'sp_plan')},
+      {name: 'Shopee KOL thực đạt', columns: [T('name', 'Name KOL', null, 24), T('kol_id', 'ID KOL', null, 24), T('gmv', 'GMV Real', 'int', 15), T('nmv', 'NMV', 'int', 15),
+        T('cancel_rate', '% hủy', 'pct', 9), T('booking', 'Booking fee', 'int', 13), T('commission', 'Commission', 'int', 13), T('cost', 'Total cost', 'int', 13), T('roas', 'ROAS', 'dec', 9)], rows: sp('shp_tk', 'kol')},
+      {name: 'Shopee đánh giá', columns: [T('name', 'Chỉ tiêu', null, 28), T('group', 'Nhóm', null, 10), T('goal', 'Mục tiêu', null, 15), T('actual', 'Thực đạt', null, 15),
+        T('pct', '% đạt / dùng', 'pct', 12), T('status', 'Đánh giá', null, 17), T('action', 'Việc cần làm', null, 50)],
+        rows: sp('shp_tk', 'eval').concat(sp('shp_tk', 'conclusion').map((r) => ({name: 'Kết luận', action: r.name})), sp('shp_tk', 'note').map((r) => ({name: 'Nhận xét', action: r.name})))},
+    ];
     return [
       {name: 'Thông tin', columns: [T('k', 'Mục', null, 26), T('v', 'Giá trị', null, 60)], rows: [
         {k: 'Tháng', v: meta('meta:month').label || ''},
@@ -379,6 +410,7 @@
       {name: 'GMV Video TTS Nữ theo tháng', columns: [T('month', 'Tháng', null, 11), T('video_plan', 'Video plan', 'int', 12), T('video_actual', 'Video thực', 'int', 12),
         T('video_pct', '% video', 'pct', 10), T('gmv_plan', 'GMV plan', 'int', 15), T('gmv_actual', 'GMV thực đạt', 'int', 15), T('gmv_pct', '% GMV', 'pct', 10)],
         rows: rows('history')},
+      ...shopee,
     ];
   };
 
@@ -559,7 +591,7 @@
     if (d.status === 'loading') { el.replaceChildren(); return; }
     const msg = (text) => { const c = td('mt-empty', text); c.colSpan = 7; return h('tr', null, c); };
     if (d.status !== 'ok') { el.replaceChildren(msg(d.status === 'error' ? 'Không tải được phần này từ Google Sheet.' : '—')); return; }
-    let kind = MT.weekKind;
+    let kind = el.dataset.kind || MT.weekKind; // mỗi thẻ tuần cố định 1 kênh
     if (kind === 'social' && id !== 'shp') kind = 'video';
     const rows = d.data.map((r, i) => ({r, i})).filter((x) => x.r.table === 'week_' + kind || x.r.table === 'week_' + kind + '_total');
     if (!rows.length) { el.replaceChildren(msg('Chưa có bảng theo tuần cho kênh này.')); return; }
@@ -574,6 +606,41 @@
         td('mt-grp-start', MT.fmt(r.qty_target, 'int')), td(null, r.qty_actual == null ? '—' : MT.fmt(r.qty_actual, 'int')), pctCell(r.qty_pct, r.qty_actual));
       return tr;
     }));
+  });
+
+  // Kết quả từng phiên Live (bảng tổng kết trong tab Aff Target Planing); dòng Tổng cộng lại từ các phiên
+  dash.draw('live_result', (el) => {
+    const id = el.dataset.for;
+    const d = dash.data('sessions');
+    if (d.status === 'loading') { el.replaceChildren(); return; }
+    const msg = (text) => { const c = td('mt-empty', text); c.colSpan = 9; return h('tr', null, c); };
+    if (d.status !== 'ok') { el.replaceChildren(msg(d.status === 'error' ? 'Không tải được phần này từ Google Sheet.' : '—')); return; }
+    const rows = d.data.map((r, i) => ({r, i})).filter((x) => x.r.shop_id === id);
+    if (!rows.length) { el.replaceChildren(msg('Chưa có phiên Live nào của ' + NAMES[id] + ' trong tháng này.')); return; }
+    const full = new Intl.NumberFormat('vi-VN');
+    const money = (v, field, i) => {
+      if (v == null) return td(null, '');
+      const c = td(null, i == null ? MT.fmt(v, 'vnd') : MT.mark(MT.fmt(v, 'vnd'), 'sessions', field, i));
+      c.title = full.format(v) + ' ₫';
+      return c;
+    };
+    const line = (cls, name, date, v, i) => {
+      const cell = (value, field) => (value == null ? '' : i == null ? value : MT.mark(value, 'sessions', field, i));
+      const pct = v.pct == null ? v.note || '' : MT.fmt(v.pct, 'pct');
+      const tr = h('tr', cls,
+        td(null, cell(name, 'kol')), td(null, cell(date, 'date')), money(v.gmv_target, 'gmv_target', i), money(v.gmv_actual, 'gmv_actual', i),
+        td('mt-col-pct', cell(pct, 'pct')), money(v.nmv, 'nmv', i),
+        td(v.cancel_rate >= 0.5 ? 'is-over' : null, cell(v.cancel_rate == null ? '' : MT.fmt(v.cancel_rate, 'pct'), 'cancel_rate')),
+        money(v.cost, 'cost', i), td(null, cell(v.roas == null ? '' : MT.fmt(v.roas, 'roas'), 'roas')));
+      tr.setAttribute('data-key', enc(id) + ',' + enc(name) + ',' + enc(date || ''));
+      return tr;
+    };
+    const sum = (k) => rows.reduce((s, x) => s + (x.r[k] || 0), 0);
+    const ratio = (a, b) => (b ? a / b : null);
+    const target = sum('gmv_target'), gmv = sum('gmv_actual'), nmv = sum('nmv'), cost = sum('cost');
+    el.replaceChildren(...rows.map(({r, i}) => line(null, r.kol, r.date, r, i)),
+      line('is-total', 'Tổng', '', {gmv_target: target, gmv_actual: gmv, pct: ratio(gmv, target), nmv,
+        cancel_rate: gmv ? 1 - nmv / gmv : null, cost, roas: ratio(gmv, cost)}));
   });
 
   dash.draw('live_rows', (el) => {
@@ -622,7 +689,9 @@
     const d = dash.data(shop);
     if (!MT.ready(el, d.status, true)) return;
     const t = MT.timePct();
-    const rows = d.data.map((r, i) => ({r, i})).filter((x) => x.r.table === 'pic')
+    // Shop Nữ: ẩn dòng Tammy khi không được giao target video (ở Shop Nam Tammy vẫn là PIC có target)
+    const hidden = (r) => shop === 'nu' && String(r.name).trim().toLowerCase() === 'tammy' && !r.video_target;
+    const rows = d.data.map((r, i) => ({r, i})).filter((x) => x.r.table === 'pic' && !hidden(x.r))
       .sort((a, b) => (b.r.video_pct ?? -1) - (a.r.video_pct ?? -1));
     if (!rows.length) { el.replaceChildren(MT.empty('Tab ' + NAMES[shop] + ' chưa có bảng PIC.')); return; }
     el.replaceChildren(...rows.map(({r, i}) => MT.progressRow({
@@ -741,35 +810,56 @@
   });
 
   const enc = (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D').replace(/,/g, '%2C');
-  const costRows = (d) => d.data.map((r, i) => ({r, i})).filter((x) => x.r.table === 'cost' && x.r.unit === 'VND' && !/^Total GMV/i.test(x.r.name));
   const td = (cls, ...kids) => h('td', cls, ...kids);
-  dash.draw('budget_rows', (el) => {
+  // ô có nhãn riêng để trên điện thoại mỗi dòng xếp thành khối, không cần vuốt ngang
+  const cell = (label, cls, ...kids) => { const c = td(cls, ...kids); c.setAttribute('data-label', label); return c; };
+  const tableMsg = (el, d, text, span) => { const c = td('mt-empty', d.status === 'ok' ? text : d.status === 'error' ? 'Không tải được phần này từ Google Sheet.' : '—'); c.colSpan = span; el.replaceChildren(h('tr', null, c)); };
+  dash.draw('cost_rows', (el) => {
     const id = el.dataset.for;
     const d = dash.data(id);
     if (d.status === 'loading') { el.replaceChildren(); return; }
-    const msg = (text) => { const c = td('mt-empty', text); c.colSpan = 5; return h('tr', null, c); };
-    if (d.status !== 'ok') { el.replaceChildren(msg(d.status === 'error' ? 'Không tải được phần này từ Google Sheet.' : '—')); return; }
-    const rows = costRows(d).filter((x) => x.r.budget > 0);
-    if (!rows.length) { el.replaceChildren(msg('Tab ' + NAMES[id] + ' chưa có ngân sách chi phí nào.')); return; }
+    const group = MT.costKind === 'live' ? 'Live' : 'Video';
+    const rows = d.status === 'ok' ? d.data.map((r, i) => ({r, i})).filter((x) => x.r.table === 'cost' && x.r.group === group) : [];
+    if (!rows.length) { tableMsg(el, d, 'Tab ' + NAMES[id] + ' chưa có bảng chi phí ' + group + '.', 6); return; }
     el.replaceChildren(...rows.map(({r, i}) => {
+      const val = (field) => (r[field] == null ? '—' : MT.mark(MT.fmt(r[field], r.unit === '%' ? 'pct' : 'vnd'), id, field, i));
       const tr = h('tr', /^Tổng/i.test(r.name) ? 'is-total' : null);
       tr.setAttribute('data-key', enc('cost') + ',' + enc(r.name));
       tr.append(
-        td(null, h('div', null, r.name), h('div', 'mt-cell-chip', MT.chip(r.status, id, i))),
-        td(null, MT.fmt(r.budget, 'vnd')),
-        td(null, r.used == null ? '—' : MT.fmt(r.used, 'vnd')),
-        td('mt-col-sm', r.used_pct == null ? '—' : MT.fmt(r.used_pct, 'pct0')),
-        td(r.remaining <= 0 ? 'is-over' : null, r.remaining == null ? '—' : MT.fmt(r.remaining, 'vnd')));
+        td(null, h('div', null, r.name.replace(/^Total /i, '')), h('div', 'mt-cell-chip', MT.chip(r.status, id, i))),
+        cell('Kế hoạch', null, val('budget')), cell('Thực tế', null, val('used')),
+        cell('% đạt / dùng', null, r.used_pct == null ? '—' : MT.mark(MT.fmt(r.used_pct, 'pct'), id, 'used_pct', i)),
+        cell('Run rate', null, val('run_rate')), cell('Còn lại', r.unit !== '%' && !/^Total GMV/i.test(r.name) && r.budget > 0 && r.remaining <= 0 ? 'is-over' : null, r.unit === '%' ? '—' : val('remaining')));
       return tr;
     }));
   });
 
-  dash.draw('budget_none', (el) => {
-    const shop = MT.shop();
-    const d = shop === 'all' ? null : dash.data(shop);
-    if (!d || d.status !== 'ok') { el.replaceChildren(); return; }
-    const none = costRows(d).filter((x) => !(x.r.budget > 0));
-    el.replaceChildren(none.length ? 'Chưa có budget: ' + none.map((x) => x.r.name).join(', ') + '.' : '');
+  dash.draw('roas_rows', (el) => {
+    const id = el.dataset.for;
+    const d = dash.data('roas_cost');
+    if (d.status === 'loading') { el.replaceChildren(); return; }
+    const rows = d.status === 'ok' ? d.data.map((r, i) => ({r, i})).filter((x) => x.r.table === id) : [];
+    if (!rows.length) { tableMsg(el, d, 'Chưa đủ số để tính chi phí theo ROAS.', 7); return; }
+    el.replaceChildren(...rows.map(({r, i}) => {
+      const val = (field, type) => (r[field] == null ? '—' : MT.mark(MT.fmt(r[field], type), 'roas_cost', field, i));
+      const tone = r.used == null ? 'warn' : r.diff < 0 ? 'bad' : 'ok';
+      let meter = '—';
+      if (r.used_pct != null) {
+        const fill = h('div', 'mt-bar-fill ' + (r.used_pct > 1 ? 'lv-bad' : 'lv-ok'));
+        fill.style.width = Math.min(100, r.used_pct * 100) + '%';
+        meter = h('div', 'mt-meter', h('span', null, val('used_pct', 'pct0')), h('div', 'mt-bar', fill));
+      }
+      const diff = r.diff == null ? '—' : h('span', null, r.diff < 0 ? 'vượt ' : 'còn ', MT.mark(MT.fmt(Math.abs(r.diff), 'vnd'), 'roas_cost', 'diff', i));
+      const tr = h('tr', null);
+      tr.setAttribute('data-key', enc(r.table) + ',' + enc(r.name));
+      tr.append(
+        td(null, h('div', null, r.name), h('div', 'mt-cell-chip', MT.chip(r.status, 'roas_cost', i, tone))),
+        cell('GMV thực', null, val('gmv', 'vnd')), cell('Được chi', null, val('allowed', 'vnd')),
+        cell('Đã chi', null, val('used', 'vnd')), cell('Mức đã dùng', null, meter),
+        cell('Còn / vượt', r.diff < 0 ? 'is-over' : null, diff),
+        cell('ROAS thực / mục tiêu', null, h('span', null, val('roas', 'roas'), ' / ', val('roas_target', 'roas'))));
+      return tr;
+    }));
   });
 
   dash.draw('alerts', (el) => {

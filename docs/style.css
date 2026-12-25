@@ -541,3 +541,33 @@
   .mt .mt-tool-month .mt-tool-k { font-size: 10.5px; font-weight: 500; line-height: 1.1; }
 }
 
+
+/* bảng chi phí Video và chi phí theo ROAS */
+.mt .mt-stack th:not(:first-child), .mt .mt-stack td:not(:first-child) { text-align: right; }
+.mt .mt-stack td { vertical-align: middle; }
+.mt-meter { display: inline-block; width: 110px; text-align: right; }
+.mt-meter .mt-bar { margin-top: 4px; }
+@container mt (max-width: 719.98px) {
+  .mt .mt-stack, .mt .mt-stack tbody { display: block; width: 100%; }
+  .mt .mt-stack[hidden] { display: none; }
+  .mt .mt-stack thead { display: none; }
+  .mt .mt-stack tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--color-border-line); }
+  .mt .mt-stack tr:last-child { border-bottom: 0; }
+  .mt .mt-stack td { display: block; border: 0; padding: 0; text-align: left; width: auto; max-width: none; min-width: 0; white-space: normal; background: none; }
+  .mt .mt-stack td:not(:first-child) { text-align: left; }
+  .mt .mt-stack td:first-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 8px; position: static; background: none; }
+  .mt .mt-stack td:first-child .mt-cell-chip { margin-top: 0; }
+  .mt .mt-stack td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--color-fg-muted); }
+  .mt .mt-stack td.mt-empty { grid-column: 1 / -1; }
+  .mt-meter { display: block; width: auto; text-align: left; }
+}
+/* bảng kết quả từng phiên Live: chữ canh trái, số canh phải */
+.mt .mt-result { min-width: 760px; }
+.mt .mt-result th, .mt .mt-result td { padding-left: 8px; padding-right: 8px; border-left: 0; }
+.mt .mt-result th:nth-child(2), .mt .mt-result td:nth-child(2) { text-align: left; }
+.mt .mt-result thead tr th:nth-child(5) { border-left: 0; }
+/* trang tổng: Shop Nữ và Shop Nam một hàng, Shopee nguyên một hàng (thẻ GMV bên trái, 4 ô bên phải) */
+@container mt (min-width: 1080px) {
+  .mt .mt-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mt .mt-boards > #board-shp { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+}

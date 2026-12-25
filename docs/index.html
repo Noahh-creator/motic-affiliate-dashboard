@@ -13,10 +13,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MOTIC Aff">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="runrate.css">
-<link rel="stylesheet" href="pfm.css">
-<link rel="stylesheet" href="web.css">
+<link rel="stylesheet" href="style.css?v=2026122601">
+<link rel="stylesheet" href="runrate.css?v=2026122601">
+<link rel="stylesheet" href="pfm.css?v=2026122601">
+<link rel="stylesheet" href="shp.css?v=2026122601">
+<link rel="stylesheet" href="web.css?v=2026122601">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -77,9 +78,8 @@
     <div class="mt-card mt-rr-headcard" id="rr-head">
       <div class="mt-rr-head">
         <div class="mt-rr-headtxt">
-          <div class="mt-eyebrow">Runrate · TikTok <span data-draw="rr_shop">Shop Nữ</span> · Video</div>
+          <div class="mt-eyebrow">Runrate · TikTok <span data-draw="rr_shop">—</span> · Video</div>
           <h2 class="mt-rr-title">Runrate tháng <span data-draw="rr_label">—</span></h2>
-          <p class="mt-card-s">Thực đạt từng ngày so với target đã phân bổ theo ngày, lấy từ tab Actual By Source của file Aff Target Planing.</p>
         </div>
         <label class="mt-tool mt-tool-month mt-rr-month"><span class="mt-tool-k">Tháng</span><select class="dash-select mt-month-sel" data-draw="rr_month" data-source="runrate" aria-label="Chọn tháng runrate"></select></label>
       </div>
@@ -238,16 +238,14 @@
     </div>
     <div class="mt-rr-head">
       <div class="mt-rr-headtxt">
-        <span class="mt-rr-month" data-draw="pfm_month"></span>
         <h2 class="mt-rr-title">PFM KOC/KOL Actual</h2>
-        <p class="mt-card-s">Top sản phẩm và Top KOC theo GMV chạy PFM của <span data-draw="pfm_shop">Shop Nữ, tab PFM KOC/KOL Nữ</span> — <span data-draw="pfm_block_label"></span>.</p>
       </div>
       <div class="mt-rr-seg" role="group" aria-label="Đợt video">
         <button class="is-on" data-pfm-block="old" aria-pressed="true">Old Video</button>
         <button data-pfm-block="new" aria-pressed="false">New Video</button>
       </div>
     </div>
-    <p class="mt-rr-warn" data-pfm-warn hidden=""></p>
+    <p class="mt-rr-warn" data-pfm-warn="" hidden=""></p>
 
     <div class="mt-tiles mt-pfm-tiles" aria-label="Chỉ tiêu PFM">
       <article class="mt-tile" data-embeddable="">
@@ -279,10 +277,10 @@
         <div class="mt-card-h">
           <div>
             <h2 class="mt-card-t">Top sản phẩm theo GMV PFM</h2>
-            <p class="mt-card-s">% GMV = so với tổng GMV PFM sản phẩm của khối (<span data-draw="pfm_v" data-f="product_gmv" data-fmt="vnd">—</span>).</p>
+            <p class="mt-card-s">% GMV = so với tổng GMV PFM sản phẩm của khối (<span data-draw="pfm_v" data-f="product_gmv" data-fmt="vnd">—</span>). Cuộn trong bảng để xem hết.</p>
           </div>
         </div>
-        <div class="mt-tablewrap">
+        <div class="mt-tablewrap mt-pfm-five">
           <table class="mt-table mt-pfm-tbl">
             <thead><tr><th>#</th><th>Sản phẩm</th><th>Video CL</th><th>Video PFM</th><th>GMV</th><th>Tiến độ</th></tr></thead>
             <tbody data-draw="pfm_products_rows"></tbody>
@@ -293,10 +291,10 @@
         <div class="mt-card-h">
           <div>
             <h2 class="mt-card-t">Top KOC theo GMV PFM</h2>
-            <p class="mt-card-s">% GMV = so với tổng GMV Top 20 KOC của khối (<span data-draw="pfm_v" data-f="koc_gmv" data-fmt="vnd">—</span>), không phải so với GMV sản phẩm.</p>
+            <p class="mt-card-s">% GMV = so với tổng GMV Top 20 KOC của khối (<span data-draw="pfm_v" data-f="koc_gmv" data-fmt="vnd">—</span>), không phải so với GMV sản phẩm. Cuộn trong bảng để xem hết.</p>
           </div>
         </div>
-        <div class="mt-tablewrap">
+        <div class="mt-tablewrap mt-pfm-five">
           <table class="mt-table mt-pfm-tbl">
             <thead><tr><th>#</th><th>KOC</th><th>Video CL</th><th>GMV</th><th>Tiến độ</th></tr></thead>
             <tbody data-draw="pfm_koc_rows"></tbody>
@@ -435,6 +433,7 @@
             <span class="mt-of">/ <span data-draw="m" data-metric="gmv_total" data-f="target" data-fmt="vnd" data-shop="shp">—</span></span>
           </div>
           <div class="mt-bar" data-draw="bar" data-metric="gmv_total" data-shop="shp"></div>
+          <div class="mt-hero-legend"><span>Thanh màu = thực đạt</span><span>Vạch đứng = kỳ vọng đến nay</span></div>
           <div class="mt-hero-stats">
             <div><span class="mt-k">Hoàn thành</span><b data-draw="m" data-metric="gmv_total" data-f="pct" data-fmt="pct" data-shop="shp">—</b></div>
             <div><span class="mt-k">Kỳ vọng đến nay</span><b data-draw="m" data-metric="gmv_total" data-f="expected" data-fmt="vnd" data-shop="shp">—</b></div>
@@ -447,54 +446,39 @@
           <button class="mt-board-go" data-go="shp">Xem chi tiết Shopee →</button>
         </div>
         <div class="mt-board-tiles">
-          <article class="mt-tile mt-tile-sm" id="tile-shp-gmv-video">
+          <article class="mt-tile" id="tile-shp-gmv-video">
             <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M10 9.5v5l4.5-2.5z"></path></svg></span><span data-draw="chip" data-metric="gmv_video" data-shop="shp"></span></div>
             <div class="mt-tile-label">GMV Video</div>
             <div class="mt-tile-val" data-draw="m" data-metric="gmv_video" data-f="actual" data-fmt="vnd" data-shop="shp">—</div>
             <div class="mt-tile-sub">/ <span data-draw="m" data-metric="gmv_video" data-f="target" data-fmt="vnd" data-shop="shp">—</span> · <span data-draw="m" data-metric="gmv_video" data-f="pct" data-fmt="pct" data-shop="shp">—</span></div>
             <div class="mt-bar" data-draw="bar" data-metric="gmv_video" data-shop="shp"></div>
           </article>
-          <article class="mt-tile mt-tile-sm" id="tile-shp-gmv-live">
+          <article class="mt-tile" id="tile-shp-gmv-live">
             <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"></circle><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6"></path></svg></span><span data-draw="chip" data-metric="gmv_live" data-shop="shp"></span></div>
             <div class="mt-tile-label">GMV Live</div>
             <div class="mt-tile-val" data-draw="m" data-metric="gmv_live" data-f="actual" data-fmt="vnd" data-shop="shp">—</div>
             <div class="mt-tile-sub">/ <span data-draw="m" data-metric="gmv_live" data-f="target" data-fmt="vnd" data-shop="shp">—</span> · <span data-draw="m" data-metric="gmv_live" data-f="pct" data-fmt="pct" data-shop="shp">—</span></div>
             <div class="mt-bar" data-draw="bar" data-metric="gmv_live" data-shop="shp"></div>
           </article>
-          <article class="mt-tile mt-tile-sm" id="tile-shp-videos">
-            <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"></path></svg></span><span data-draw="chip" data-metric="videos" data-shop="shp"></span></div>
-            <div class="mt-tile-label">Video on air</div>
-            <div class="mt-tile-val" data-draw="m" data-metric="videos" data-f="actual" data-fmt="int" data-shop="shp">—</div>
-            <div class="mt-tile-sub">/ <span data-draw="m" data-metric="videos" data-f="target" data-fmt="int" data-shop="shp">—</span> video · <span data-draw="m" data-metric="videos" data-f="pct" data-fmt="pct" data-shop="shp">—</span></div>
-            <div class="mt-bar" data-draw="bar" data-metric="videos" data-shop="shp"></div>
-          </article>
-          <article class="mt-tile mt-tile-sm" id="tile-shp-koc">
-            <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"></path></svg></span><span data-draw="chip" data-metric="koc" data-shop="shp"></span></div>
-            <div class="mt-tile-label">KOC</div>
-            <div class="mt-tile-val" data-draw="m" data-metric="koc" data-f="actual" data-fmt="int" data-shop="shp">—</div>
-            <div class="mt-tile-sub">/ <span data-draw="m" data-metric="koc" data-f="target" data-fmt="int" data-shop="shp">—</span> KOC · <span data-draw="m" data-metric="koc" data-f="pct" data-fmt="pct" data-shop="shp">—</span></div>
-            <div class="mt-bar" data-draw="bar" data-metric="koc" data-shop="shp"></div>
-          </article>
-          <article class="mt-tile mt-tile-sm" id="tile-shp-gmv-social">
+          <article class="mt-tile" id="tile-shp-gmv-social">
             <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"></path></svg></span><span data-draw="chip" data-metric="gmv_social" data-shop="shp"></span></div>
             <div class="mt-tile-label">GMV Social</div>
             <div class="mt-tile-val" data-draw="m" data-metric="gmv_social" data-f="actual" data-fmt="vnd" data-shop="shp">—</div>
             <div class="mt-tile-sub">/ <span data-draw="m" data-metric="gmv_social" data-f="target" data-fmt="vnd" data-shop="shp">—</span> · <span data-draw="m" data-metric="gmv_social" data-f="pct" data-fmt="pct" data-shop="shp">—</span></div>
             <div class="mt-bar" data-draw="bar" data-metric="gmv_social" data-shop="shp"></div>
           </article>
-          <article class="mt-tile mt-tile-sm" id="tile-shp-posts">
-            <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path></svg></span><span data-draw="chip" data-metric="posts" data-shop="shp"></span></div>
-            <div class="mt-tile-label">Bài Social</div>
-            <div class="mt-tile-val" data-draw="m" data-metric="posts" data-f="actual" data-fmt="int" data-shop="shp">—</div>
-            <div class="mt-tile-sub">/ <span data-draw="m" data-metric="posts" data-f="target" data-fmt="int" data-shop="shp">—</span> bài · <span data-draw="m" data-metric="posts" data-f="pct" data-fmt="pct" data-shop="shp">—</span></div>
-            <div class="mt-bar" data-draw="bar" data-metric="posts" data-shop="shp"></div>
+          <article class="mt-tile" id="tile-shp-roas">
+            <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-4 3 3 5-6"></path></svg></span><span data-draw="shp_roas_tile" data-k="status"></span></div>
+            <div class="mt-tile-label">ROAS (GMV ÷ tổng cost)</div>
+            <div class="mt-tile-val" data-draw="shp_roas_tile" data-k="roas">—</div>
+            <div class="mt-tile-sub">mục tiêu <span data-draw="shp_roas_tile" data-k="roas_target">—</span> · cost <span data-draw="shp_roas_tile" data-k="cost">—</span></div>
           </article>
         </div>
       </article>
     </div>
   </section>
 
-  <div class="mt-top" data-shops="nu nam shp" hidden="">
+  <div class="mt-top" data-shops="nu nam" hidden="">
     <section class="mt-hero" id="hero" data-embeddable="" data-fetchpriority="high">
       <div class="mt-hero-top">
         <div class="mt-hero-label">GMV Aff (Video + Live)<br><span data-draw="scope">—</span></div>
@@ -562,19 +546,197 @@
   </div>
 
 
+  <div class="mt-shp" id="shp-view" data-shops="shp" hidden="">
+    <div class="mt-shp-title">
+    </div>
+
+    <div class="mt-top">
+      <section class="mt-hero" id="shp-hero" data-embeddable="">
+        <div class="mt-hero-top">
+          <div class="mt-hero-label">GMV Aff (Video + Live)<br><span>Shopee</span></div>
+          <span data-draw="chip" data-metric="gmv_total" data-shop="shp"></span>
+        </div>
+        <div class="mt-hero-num">
+          <span class="mt-big" data-draw="m" data-metric="gmv_total" data-f="actual" data-fmt="vnd" data-shop="shp">—</span>
+          <span class="mt-of">/ <span data-draw="m" data-metric="gmv_total" data-f="target" data-fmt="vnd" data-shop="shp">—</span></span>
+        </div>
+        <div class="mt-bar" data-draw="bar" data-metric="gmv_total" data-shop="shp"></div>
+        <div class="mt-hero-legend"><span>Thanh màu = thực đạt</span><span>Vạch đứng = kỳ vọng đến nay</span></div>
+        <div class="mt-hero-stats">
+          <div><span class="mt-k">Hoàn thành</span><b data-draw="m" data-metric="gmv_total" data-f="pct" data-fmt="pct" data-shop="shp">—</b></div>
+          <div><span class="mt-k">Kỳ vọng đến nay</span><b data-draw="m" data-metric="gmv_total" data-f="expected" data-fmt="vnd" data-shop="shp">—</b></div>
+          <div><span class="mt-k">Lệch tiến độ</span><b data-draw="m" data-metric="gmv_total" data-f="deviation" data-fmt="signed" data-shop="shp">—</b></div>
+        </div>
+        <div class="mt-hero-nmv">
+          <div><span class="mt-k">NMV Aff (Video + Live)</span><b data-draw="m" data-metric="nmv_total" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></div>
+          <div class="mt-nmv-split"><span>Video <b data-draw="m" data-metric="nmv_video" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></span><span>Live <b data-draw="m" data-metric="nmv_live" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></span></div>
+        </div>
+      </section>
+
+      <section class="mt-tiles" id="shp-tiles" aria-label="Chỉ tiêu chính Shopee">
+        <article class="mt-tile">
+          <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M10 9.5v5l4.5-2.5z"></path></svg></span><span data-draw="chip" data-metric="gmv_video" data-shop="shp"></span></div>
+          <div class="mt-tile-label">GMV Video</div>
+          <div class="mt-tile-val" data-draw="m" data-metric="gmv_video" data-f="actual" data-fmt="vnd" data-shop="shp">—</div>
+          <div class="mt-tile-sub">/ <span data-draw="m" data-metric="gmv_video" data-f="target" data-fmt="vnd" data-shop="shp">—</span> · <span data-draw="m" data-metric="gmv_video" data-f="pct" data-fmt="pct" data-shop="shp">—</span></div>
+          <div class="mt-bar" data-draw="bar" data-metric="gmv_video" data-shop="shp"></div>
+        </article>
+        <article class="mt-tile">
+          <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"></circle><path d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6"></path></svg></span><span data-draw="chip" data-metric="gmv_live" data-shop="shp"></span></div>
+          <div class="mt-tile-label">GMV Live</div>
+          <div class="mt-tile-val" data-draw="m" data-metric="gmv_live" data-f="actual" data-fmt="vnd" data-shop="shp">—</div>
+          <div class="mt-tile-sub">/ <span data-draw="m" data-metric="gmv_live" data-f="target" data-fmt="vnd" data-shop="shp">—</span> · <span data-draw="m" data-metric="gmv_live" data-f="pct" data-fmt="pct" data-shop="shp">—</span></div>
+          <div class="mt-bar" data-draw="bar" data-metric="gmv_live" data-shop="shp"></div>
+        </article>
+        <article class="mt-tile">
+          <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"></path></svg></span><span data-draw="chip" data-metric="gmv_social" data-shop="shp"></span></div>
+          <div class="mt-tile-label">GMV Social</div>
+          <div class="mt-tile-val" data-draw="m" data-metric="gmv_social" data-f="actual" data-fmt="vnd" data-shop="shp">—</div>
+          <div class="mt-tile-sub">/ <span data-draw="m" data-metric="gmv_social" data-f="target" data-fmt="vnd" data-shop="shp">—</span> · <span data-draw="m" data-metric="gmv_social" data-f="pct" data-fmt="pct" data-shop="shp">—</span></div>
+          <div class="mt-bar" data-draw="bar" data-metric="gmv_social" data-shop="shp"></div>
+        </article>
+        <article class="mt-tile">
+          <div class="mt-tile-top"><span class="mt-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 15l4-4 3 3 5-6"></path></svg></span><span data-draw="shp_roas_tile" data-k="status"></span></div>
+          <div class="mt-tile-label">ROAS (GMV ÷ tổng cost)</div>
+          <div class="mt-tile-val" data-draw="shp_roas_tile" data-k="roas">—</div>
+          <div class="mt-tile-sub">mục tiêu <span data-draw="shp_roas_tile" data-k="roas_target">—</span> · cost <span data-draw="shp_roas_tile" data-k="cost">—</span></div>
+        </article>
+      </section>
+    </div>
+
+    <div class="mt-grid">
+      <div class="mt-wide mt-shp-band"><h2>Actual Performance</h2></div>
+
+      <section class="mt-card mt-wide" id="shp-channel" data-embeddable="">
+        <div class="mt-card-h"><div>
+          <h3 class="mt-card-t">Actual PFM Theo Kênh</h3>
+          <p class="mt-card-s">Run rate = dự báo GMV cuối tháng theo tốc độ hiện tại (lấy từ sheet).</p>
+        </div></div>
+        <div class="mt-shp-pies">
+          <div class="mt-shp-share">
+            <h4>Tỷ trọng GMV thực đạt</h4>
+            <div class="mt-shp-pie" data-draw="shp_share" data-source="shp"></div>
+          </div>
+          <div class="mt-shp-goal">
+            <h4>% đạt target từng kênh </h4>
+            <div class="mt-legend mt-legend-gap"><span>Vòng màu = thực đạt:</span><span class="mt-legend-in" data-draw="lv_legend"></span><span><i class="sw-ring-nmv"></i>NMV</span><span><i class="sw-g"></i>Run rate</span><span><i class="sw-m"></i>% thời gian đã qua</span></div>
+            <div class="mt-shp-rings" data-draw="shp_rings" data-source="shp"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mt-card mt-wide" id="shp-week" data-embeddable="">
+        <div class="mt-card-h"><div>
+          <h3 class="mt-card-t">Actual PFM Theo Tuần</h3>
+          <p class="mt-card-s">Tổng 3 kênh. Chạm vào cột để xem số từng tuần.</p>
+        </div></div>
+        <div class="mt-legend mt-legend-gap"><span><i class="sw-t"></i>Target</span><span><i class="sw-gmv"></i>GMV thực đạt</span><span><i class="sw-nmv"></i>NMV</span></div>
+        <p class="mt-swipe">Vuốt ngang bảng để xem thêm cột →</p>
+        <div class="mt-tablewrap">
+          <table class="mt-table mt-wk mt-wk-wide" data-source="shp" data-row-key="table,name">
+            <thead><tr><th data-field="name">Tuần</th><th data-field="target">Target</th><th data-field="actual">Thực đạt</th><th data-field="pct">% GMV</th><th data-field="gap">GAP</th><th data-field="nmv">NMV</th><th data-field="status">Status</th></tr></thead>
+            <tbody data-draw="shp_week_rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="mt-wide mt-shp-band"><h2>Actual Budget Cost</h2></div>
+
+      <section class="mt-card mt-wide" id="shp-budget" data-embeddable="">
+        <div class="mt-card-h"><div>
+          <h3 class="mt-card-t">Ngân sách</h3>
+          <p class="mt-card-s">Run rate = đã dùng ÷ ngày data cuối × số ngày trong tháng.</p>
+        </div></div>
+        <p class="mt-swipe">Vuốt ngang bảng để xem thêm cột →</p>
+        <div class="mt-tablewrap">
+          <table class="mt-table mt-wk mt-wk-wide" data-source="shp" data-row-key="table,name">
+            <thead><tr><th data-field="name">Chỉ tiêu</th><th data-field="budget">Ngân sách</th><th data-field="used">Đã dùng</th><th data-field="used_pct">% dùng</th><th data-field="run_rate">Run rate</th><th data-field="run_rate_pct">% run rate</th><th data-field="remaining">Còn lại</th><th data-field="status">Status</th></tr></thead>
+            <tbody data-draw="shp_budget_rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="mt-card mt-wide" id="shp-roas" data-embeddable="">
+        <div class="mt-card-h"><div>
+          <h3 class="mt-card-t">Chi phí &amp; ROAS theo kênh</h3>
+          <p class="mt-card-s">ROAS = GMV ÷ tổng cost. Hoa hồng lấy cột Chi phí của data, đã trừ đơn hủy.</p>
+        </div></div>
+        <p class="mt-swipe">Vuốt ngang bảng để xem thêm cột →</p>
+        <div class="mt-tablewrap">
+          <table class="mt-table mt-wk mt-wk-wide" data-source="shp" data-row-key="table,name">
+            <thead><tr><th data-field="name">Kênh</th><th data-field="booking">Booking fee</th><th data-field="commission">Hoa hồng</th><th data-field="cost">Tổng cost</th><th data-field="roas">ROAS</th><th data-field="roas_target">ROAS mục tiêu</th><th data-field="cost_pct">% cost / GMV</th><th data-field="status">Status</th></tr></thead>
+            <tbody data-draw="shp_roas_rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="mt-wide mt-shp-band"><h2>Actual Target KOL</h2></div>
+
+      <section class="mt-card mt-wide" id="shp-kol-plan" data-embeddable="">
+        <div class="mt-card-h"><div>
+          <h3 class="mt-card-t">Target KOL Live</h3>
+          <p class="mt-card-s">Plan từng KOL Live trong tab Shopee, xếp theo GMV Real từ cao xuống. Cuộn trong bảng để xem hết.</p>
+        </div></div>
+        <p class="mt-swipe">Vuốt ngang bảng để xem thêm cột →</p>
+        <div class="mt-tablewrap mt-shp-five">
+          <table class="mt-table mt-wk mt-live" data-source="shp" data-row-key="table,name">
+            <thead><tr><th data-field="name">KOL</th><th data-field="kol_id">ID KOL</th><th data-field="tier">Tier</th><th data-field="target">GMV target</th><th data-field="deallist_url">Deallist</th><th data-field="booking">Booking</th><th data-field="gmv">GMV Real</th><th data-field="pct">%GMV</th><th data-field="status">Status GMV</th></tr></thead>
+            <tbody data-draw="shp_plan_rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="mt-card mt-wide" id="shp-kol-result" data-embeddable="">
+        <div class="mt-card-h"><div>
+          <h3 class="mt-card-t">Actual PFM KOL Live</h3>
+          <p class="mt-card-s">Xếp theo GMV Real. % = GMV Real ÷ GMV target của KOL đó. Cuộn trong danh sách để xem hết.</p>
+        </div></div>
+        <div class="mt-legend mt-legend-gap"><span><i class="sw-gmv"></i>GMV Real</span><span><i class="sw-nmv"></i>NMV</span><span><i class="sw-m"></i>GMV target</span></div>
+        <div class="mt-shp-kols" data-draw="shp_kol_bars" data-source="shp_kol"></div>
+        <details class="mt-shp-more">
+          <summary>Xem bảng đầy đủ</summary>
+          <p class="mt-swipe">Vuốt ngang bảng để xem thêm cột →</p>
+          <div class="mt-tablewrap mt-shp-five">
+            <table class="mt-table mt-wk mt-wk-wide" data-source="shp_tk" data-row-key="table,name">
+              <thead><tr><th data-field="name">Name KOL</th><th data-field="kol_id">ID KOL</th><th data-field="gmv">GMV Real</th><th data-field="nmv">NMV</th><th data-field="cancel_rate">% hủy</th><th data-field="booking">Booking fee</th><th data-field="commission">Commission</th><th data-field="cost">Total cost</th><th data-field="roas">ROAS</th></tr></thead>
+              <tbody data-draw="shp_tk_rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="mt-card mt-wide" id="shp-notes" data-embeddable="">
+        <div class="mt-card-h"><div>
+          <h3 class="mt-card-t">Nhận xét &amp; đề xuất</h3>
+          <p class="mt-card-s">Tự cập nhật theo số trong sheet.</p>
+        </div></div>
+        <ul class="mt-alerts mt-shp-alerts" data-draw="shp_notes" data-source="shp_tk"></ul>
+      </section>
+    </div>
+  </div>
+
   <div class="mt-grid">
-    <section class="mt-card mt-wide" id="progress" data-embeddable="" data-shops="nu nam shp" hidden="">
-      <div class="mt-card-h">
-        <div>
-          <h2 class="mt-card-t">Tiến độ PFM</h2>
-          <p class="mt-card-s">Vòng tròn = % thực đạt so với target tháng; vạch đen trên vòng = kỳ vọng đến nay (target × % thời gian đã qua).</p>
+    <div class="mt-wide mt-shp-band" data-shops="nu nam" hidden=""><h2>Actual Performance</h2></div>
+
+    <section class="mt-card mt-wide mt-shp" id="progress" data-embeddable="" data-shops="nu nam" hidden="">
+      <div class="mt-card-h"><div>
+        <h2 class="mt-card-t">Checking PFM</h2>
+        <p class="mt-card-s">Run rate = dự báo cuối tháng theo tốc độ hiện tại (thực đạt ÷ % thời gian đã qua).</p>
+      </div></div>
+      <div class="mt-shp-pies">
+        <div class="mt-shp-share">
+          <h4>Tỷ trọng GMV thực đạt</h4>
+          <div class="mt-shp-pie" data-draw="pfm_share" data-source="pfm_channel"></div>
+        </div>
+        <div class="mt-shp-goal">
+          <h4>% đạt target GMV và số lượng</h4>
+          <div class="mt-legend mt-legend-gap"><span>Vòng màu = thực đạt:</span><span class="mt-legend-in" data-draw="lv_legend"></span><span><i class="sw-ring-nmv"></i>NMV</span><span><i class="sw-g"></i>Run rate</span><span><i class="sw-m"></i>% thời gian đã qua</span></div>
+          <div class="mt-shp-rings" data-draw="pfm_rings" data-source="pfm_channel"></div>
         </div>
       </div>
-      <div class="mt-legend mt-legend-gap"><span class="mt-legend-in" data-draw="lv_legend"></span><span><i class="sw-m"></i>Kỳ vọng đến nay</span></div>
-      <div class="mt-list" data-draw="progress" data-source="kpi"></div>
     </section>
 
-    <section class="mt-card mt-wide" id="weekly" data-embeddable="" data-shops="nu nam shp" hidden="">
+    <section class="mt-card mt-wide" id="weekly" data-embeddable="" data-shops="nu nam" hidden="">
       <div class="mt-card-h">
         <div>
           <h2 class="mt-card-t">Actual PFM Theo Tuần</h2>
@@ -583,7 +745,6 @@
         <div class="mt-seg" role="group" aria-label="Kênh">
           <button class="is-on" data-kind="video">Video</button>
           <button data-kind="live">Live</button>
-          <button data-kind="social" data-only="shp" hidden="">Social</button>
         </div>
       </div>
       <div class="mt-legend mt-legend-gap"><span class="mt-legend-in" data-draw="lv_legend"></span></div>
@@ -591,29 +752,22 @@
       <div class="mt-tablewrap">
         <table class="mt-table mt-wk mt-wk-wide" data-source="nu" data-row-key="table,name" data-shops="nu" hidden="">
           <thead>
-            <tr class="mt-wk-grp"><th></th><th colspan="3">GMV</th><th colspan="3"><span data-kind-label="video">Số video</span><span data-kind-label="live" hidden="">Số phiên Live</span><span data-kind-label="social" hidden="">Số bài Social</span></th></tr>
+            <tr class="mt-wk-grp"><th></th><th colspan="3">GMV</th><th colspan="3"><span data-kind-label="video">Số video</span><span data-kind-label="live" hidden="">Số phiên Live</span></th></tr>
             <tr><th data-field="name">Tuần</th><th data-field="gmv_target">Target</th><th data-field="gmv_actual">Thực Đạt</th><th data-field="gmv_pct" class="mt-col-pct">% Đạt</th><th data-field="qty_target">Target</th><th data-field="qty_actual">Thực Đạt</th><th data-field="qty_pct" class="mt-col-pct">% Đạt</th></tr>
           </thead>
           <tbody data-draw="week_tbl" data-for="nu" data-m="both"></tbody>
         </table>
         <table class="mt-table mt-wk mt-wk-wide" data-source="nam" data-row-key="table,name" data-shops="nam" hidden="">
           <thead>
-            <tr class="mt-wk-grp"><th></th><th colspan="3">GMV</th><th colspan="3"><span data-kind-label="video">Số video</span><span data-kind-label="live" hidden="">Số phiên Live</span><span data-kind-label="social" hidden="">Số bài Social</span></th></tr>
+            <tr class="mt-wk-grp"><th></th><th colspan="3">GMV</th><th colspan="3"><span data-kind-label="video">Số video</span><span data-kind-label="live" hidden="">Số phiên Live</span></th></tr>
             <tr><th data-field="name">Tuần</th><th data-field="gmv_target">Target</th><th data-field="gmv_actual">Thực đạt</th><th data-field="gmv_pct" class="mt-col-pct">% đạt</th><th data-field="qty_target">Target</th><th data-field="qty_actual">Thực đạt</th><th data-field="qty_pct" class="mt-col-pct">% đạt</th></tr>
           </thead>
           <tbody data-draw="week_tbl" data-for="nam" data-m="both"></tbody>
         </table>
-        <table class="mt-table mt-wk mt-wk-wide" data-source="shp" data-row-key="table,name" data-shops="shp" hidden="">
-          <thead>
-            <tr class="mt-wk-grp"><th></th><th colspan="3">GMV</th><th colspan="3"><span data-kind-label="video">Số video</span><span data-kind-label="live" hidden="">Số phiên Live</span><span data-kind-label="social" hidden="">Số bài Social</span></th></tr>
-            <tr><th data-field="name">Tuần</th><th data-field="gmv_target">Target</th><th data-field="gmv_actual">Thực đạt</th><th data-field="gmv_pct" class="mt-col-pct">% đạt</th><th data-field="qty_target">Target</th><th data-field="qty_actual">Thực đạt</th><th data-field="qty_pct" class="mt-col-pct">% đạt</th></tr>
-          </thead>
-          <tbody data-draw="week_tbl" data-for="shp" data-m="both"></tbody>
-        </table>
       </div>
     </section>
 
-    <section class="mt-card" id="pic" data-embeddable="" data-shops="nu nam" hidden="">
+    <section class="mt-card mt-wide" id="pic" data-embeddable="" data-shops="nu nam" hidden="">
       <div class="mt-card-h">
         <div>
           <h2 class="mt-card-t">Actual Video Theo PIC</h2>
@@ -624,29 +778,51 @@
       <div class="mt-list" data-draw="pic" data-source="nu nam"></div>
     </section>
 
-    <section class="mt-card" id="budget" data-embeddable="" data-shops="nu nam shp" hidden="">
+    <div class="mt-wide mt-shp-band" data-shops="nu nam" hidden=""><h2>Actual Budget Cost</h2></div>
+
+    <section class="mt-card mt-wide" id="budget" data-embeddable="" data-shops="nu nam" hidden="">
       <div class="mt-card-h">
         <div>
-          <h2 class="mt-card-t">Actual Ngân Sách</h2>
-          <p class="mt-card-s">Đơn vị VND (Tr = triệu). Còn lại = ngân sách − đã dùng.</p>
+          <h2 class="mt-card-t">Actual Chi Phí</h2>
+          <p class="mt-card-s">Đơn vị VND (Tr = triệu). Lấy từ bảng Chi phí Video và Chi phí Live trong tab của shop.</p>
+        </div>
+        <div class="mt-seg" role="group" aria-label="Loại chi phí">
+          <button class="is-on" data-cost="video">Video</button>
+          <button data-cost="live">Live</button>
         </div>
       </div>
       <div class="mt-tablewrap">
-        <table class="mt-table mt-bud" data-source="nu" data-row-key="table,name" data-shops="nu" hidden="">
-          <thead><tr><th data-field="name">Hạng mục</th><th data-field="budget">Ngân sách</th><th data-field="used">Đã Dùng</th><th data-field="used_pct" class="mt-col-sm">% Dùng</th><th data-field="remaining">Còn lại</th></tr></thead>
-          <tbody data-draw="budget_rows" data-for="nu"></tbody>
+        <table class="mt-table mt-stack mt-vcost" data-source="nu" data-row-key="table,name" data-shops="nu" hidden="">
+          <thead><tr><th data-field="name">Chỉ tiêu</th><th data-field="budget">Kế hoạch</th><th data-field="used">Thực tế</th><th data-field="used_pct">% đạt / dùng</th><th data-field="run_rate">Run rate</th><th data-field="remaining">Còn lại</th></tr></thead>
+          <tbody data-draw="cost_rows" data-for="nu"></tbody>
         </table>
-        <table class="mt-table mt-bud" data-source="nam" data-row-key="table,name" data-shops="nam" hidden="">
-          <thead><tr><th data-field="name">Hạng mục</th><th data-field="budget">Ngân sách</th><th data-field="used">Đã dùng</th><th data-field="used_pct" class="mt-col-sm">% dùng</th><th data-field="remaining">Còn lại</th></tr></thead>
-          <tbody data-draw="budget_rows" data-for="nam"></tbody>
-        </table>
-        <table class="mt-table mt-bud" data-source="shp" data-row-key="table,name" data-shops="shp" hidden="">
-          <thead><tr><th data-field="name">Hạng mục</th><th data-field="budget">Ngân sách</th><th data-field="used">Đã dùng</th><th data-field="used_pct" class="mt-col-sm">% dùng</th><th data-field="remaining">Còn lại</th></tr></thead>
-          <tbody data-draw="budget_rows" data-for="shp"></tbody>
+        <table class="mt-table mt-stack mt-vcost" data-source="nam" data-row-key="table,name" data-shops="nam" hidden="">
+          <thead><tr><th data-field="name">Chỉ tiêu</th><th data-field="budget">Kế hoạch</th><th data-field="used">Thực tế</th><th data-field="used_pct">% đạt / dùng</th><th data-field="run_rate">Run rate</th><th data-field="remaining">Còn lại</th></tr></thead>
+          <tbody data-draw="cost_rows" data-for="nam"></tbody>
         </table>
       </div>
-      <p class="mt-note" data-draw="budget_none"></p>
     </section>
+
+    <section class="mt-card mt-wide" id="roas-cost" data-embeddable="" data-shops="nu nam" hidden="">
+      <div class="mt-card-h">
+        <div>
+          <h2 class="mt-card-t">Actual Chi Phí Theo ROAS</h2>
+          <p class="mt-card-s">Được chi = GMV thực ÷ ROAS mục tiêu. Đã chi: Video là phí booking, Live là tổng chi phí Live. ROAS mục tiêu trong sheet đặt cho Live, Video đang dùng chung.</p>
+        </div>
+      </div>
+      <div class="mt-tablewrap">
+        <table class="mt-table mt-stack mt-roas" data-source="roas_cost" data-row-key="table,name" data-shops="nu" hidden="">
+          <thead><tr><th data-field="name">Kênh</th><th data-field="gmv">GMV thực</th><th data-field="allowed">Được chi</th><th data-field="used">Đã chi</th><th data-field="used_pct">Mức đã dùng</th><th data-field="diff">Còn / vượt</th><th data-field="roas">ROAS thực / mục tiêu</th></tr></thead>
+          <tbody data-draw="roas_rows" data-for="nu"></tbody>
+        </table>
+        <table class="mt-table mt-stack mt-roas" data-source="roas_cost" data-row-key="table,name" data-shops="nam" hidden="">
+          <thead><tr><th data-field="name">Kênh</th><th data-field="gmv">GMV thực</th><th data-field="allowed">Được chi</th><th data-field="used">Đã chi</th><th data-field="used_pct">Mức đã dùng</th><th data-field="diff">Còn / vượt</th><th data-field="roas">ROAS thực / mục tiêu</th></tr></thead>
+          <tbody data-draw="roas_rows" data-for="nam"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="mt-wide mt-shp-band" data-shops="nu nam" hidden=""><h2>Actual KOL Live</h2></div>
 
     <section class="mt-card mt-wide" id="live-plan" data-embeddable="" data-shops="nu nam" hidden="">
       <div class="mt-card-h">
@@ -668,10 +844,30 @@
       </div>
     </section>
 
-    <section class="mt-card mt-wide" id="alerts" data-embeddable="">
+    <section class="mt-card mt-wide" id="live-result" data-embeddable="" data-shops="nu nam" hidden="">
       <div class="mt-card-h">
         <div>
-          <h2 class="mt-card-t">Cần chú ý</h2>
+          <h2 class="mt-card-t">Kết quả từng phiên Live</h2>
+          <p class="mt-card-s">Tổng kết tháng, lấy từ bảng Kết quả từng phiên Live trong tab Aff Target Planing. Tỷ lệ huỷ từ 50% tô đỏ.</p>
+        </div>
+      </div>
+      <p class="mt-swipe">Vuốt ngang bảng để xem thêm cột →</p>
+      <div class="mt-tablewrap">
+        <table class="mt-table mt-wk mt-wk-wide mt-result" data-source="sessions" data-row-key="shop_id,kol,date" data-shops="nu" hidden="">
+          <thead><tr><th data-field="kol">KOL</th><th data-field="date">Ngày</th><th data-field="gmv_target">GMV target</th><th data-field="gmv_actual">GMV thực đạt</th><th data-field="pct" class="mt-col-pct">% đạt</th><th data-field="nmv">NMV</th><th data-field="cancel_rate">Tỷ lệ huỷ</th><th data-field="cost">Total cost</th><th data-field="roas">ROAS</th></tr></thead>
+          <tbody data-draw="live_result" data-for="nu"></tbody>
+        </table>
+        <table class="mt-table mt-wk mt-wk-wide mt-result" data-source="sessions" data-row-key="shop_id,kol,date" data-shops="nam" hidden="">
+          <thead><tr><th data-field="kol">KOL</th><th data-field="date">Ngày</th><th data-field="gmv_target">GMV target</th><th data-field="gmv_actual">GMV thực đạt</th><th data-field="pct" class="mt-col-pct">% đạt</th><th data-field="nmv">NMV</th><th data-field="cancel_rate">Tỷ lệ huỷ</th><th data-field="cost">Total cost</th><th data-field="roas">ROAS</th></tr></thead>
+          <tbody data-draw="live_result" data-for="nam"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="mt-card mt-wide" id="alerts" data-embeddable="" data-shops="all nu nam">
+      <div class="mt-card-h">
+        <div>
+          <h2 class="mt-card-t">Nhận xét &amp; đề xuất</h2>
           <p class="mt-card-s">Tự cập nhật theo số trong sheet.</p>
         </div>
       </div>
@@ -691,13 +887,14 @@
   </details>
 </div>
 </div>
-<script src="config.js"></script>
-<script src="shim.js"></script>
-<script src="loaders.js"></script>
-<script src="xlsx.js"></script>
-<script src="app.js"></script>
-<script src="runrate.js"></script>
-<script src="pfm.js"></script>
-<script src="motion.js"></script>
+<script src="config.js?v=2026122601"></script>
+<script src="shim.js?v=2026122601"></script>
+<script src="loaders.js?v=2026122601"></script>
+<script src="xlsx.js?v=2026122601"></script>
+<script src="app.js?v=2026122601"></script>
+<script src="runrate.js?v=2026122601"></script>
+<script src="pfm.js?v=2026122601"></script>
+<script src="shp.js?v=2026122601"></script>
+<script src="motion.js?v=2026122601"></script>
 </body>
 </html>

@@ -118,7 +118,7 @@
   }
   const schedule = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; renderAll(); }, 0); };
   // tab vừa mở ra thì vẽ lại (bản dashboard của Claude tự làm việc này)
-  document.querySelectorAll('#runrate-view, #pfm-view').forEach((s) => new MutationObserver(() => { if (!s.hidden) schedule(); }).observe(s, {attributes: true, attributeFilter: ['hidden']}));
+  document.querySelectorAll('#runrate-view, #pfm-view, #shp-view').forEach((s) => new MutationObserver(() => { if (!s.hidden) schedule(); }).observe(s, {attributes: true, attributeFilter: ['hidden']}));
 
   async function load() {
     if (busy) { again = true; return; } // đang đọc dở: đọc thêm một lượt sau đó

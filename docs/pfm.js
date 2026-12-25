@@ -192,6 +192,7 @@ dash.calc('pfm_summary_nam', {inputs: ['pfm_koc_kol_nam'], title: 'Tổng hợp 
         td(null, MT.fmt(r.video_pfm, 'int')),
         td(null, gmvCell(r.gmv)),
         td(null, progressCell(r.gmv, total)));
+      tr.cells[1].title = r.name || '';
       tr.setAttribute('data-key', SRC() + ',' + PFM.block + '-product-' + i);
       return tr;
     }));
@@ -219,6 +220,7 @@ dash.calc('pfm_summary_nam', {inputs: ['pfm_koc_kol_nam'], title: 'Tổng hợp 
 
   dash.draw('pfm_shop', (el) => { el.textContent = PFM.shop === 'nam' ? 'Shop Nam, tab PFM KOC/KOL Nam' : 'Shop Nữ, tab PFM KOC/KOL Nữ'; });
   const redraw = () => {
+    document.querySelectorAll('.mt-pfm-five').forEach((w) => { w.scrollTop = 0; });
     dash.draw('pfm_shop');
     ['pfm_month', 'pfm_block_label', 'pfm_v', 'pfm_top3', 'pfm_products_rows', 'pfm_koc_rows'].forEach((id) => dash.draw(id));
     applyWarn();
