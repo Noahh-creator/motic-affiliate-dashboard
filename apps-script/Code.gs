@@ -7,6 +7,7 @@
  *   ALLOWED_EMAILS  = sep1@gmail.com, sep2@congty.com   (nút Chia sẻ trên web tự sửa ô này)
  *   ADMIN_EMAILS    = email chủ dashboard, người duy nhất được Chia sẻ / gỡ
  *   SHEET_ID        = ID file sheet (bỏ qua nếu script gắn với sheet)
+ *   VIDEO_SHEET_ID  = ID file TRAKING DATA VIDEO (số video theo ngày cho ô Update Ngày)
  */
 // ID sheet KHÔNG ghi trong code (repo công khai): đặt ở Thuộc tính tập lệnh SHEET_ID,
 // hoặc để trống nếu script được tạo từ chính sheet (Tiện ích mở rộng > Apps Script).
@@ -27,6 +28,10 @@ const RANGES = {
   runrate: "'Actual By Source'!A1:AL401",
   pfm_koc_kol: "'PFM KOC/KOL Nữ'!A1:M60",
   pfm_koc_kol_nam: "'PFM KOC/KOL Nam'!A1:M60"
+};
+// Vùng nằm ở file khác: chỉ đọc đúng vùng này, ID file đặt ở Thuộc tính tập lệnh
+const OTHER_FILES = {
+  raw_video_nu: {prop: 'VIDEO_SHEET_ID', a1: "'RAW Video Nữ'!AI1:AJ60"}
 };
 const MONTH_TAB = 'Aff Target Planing '; // tab có ô chọn tháng F3
 const LIVE_PLAN = ["'Shop Nữ'!A1:J80", "'Shop Nam'!A1:J80"];
@@ -215,6 +220,17 @@ function readAll_() {
       data[id] = {values: r ? trim_(r.getDisplayValues()) : []};
     } catch (err) {
       data[id] = {error: String(err.message || err)};
+    }
+  });
+  Object.keys(OTHER_FILES).forEach(function (id) {
+    try {
+      const fileId = PropertiesService.getScriptProperties().getProperty(OTHER_FILES[id].prop);
+      if (!fileId) throw new Error('Chưa đặt thuộc tính ' + OTHER_FILES[id].prop);
+      const r = range_(SpreadsheetApp.openById(fileId), OTHER_FILES[id].a1).range;
+      data[id] = {values: r ? trim_(r.getDisplayValues()) : []};
+    } catch (err) { // không gửi chi tiết lỗi về trình duyệt: có thể chứa ID file
+      console.error(id + ': ' + (err.message || err));
+      data[id] = {error: 'Không đọc được file số video'};
     }
   });
   try {
