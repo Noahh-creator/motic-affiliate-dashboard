@@ -39,3 +39,4 @@
 .mt .mt-pfm-five .mt-table td { height: var(--row); padding-top: 0; padding-bottom: 0; vertical-align: middle; line-height: 1.3; }
 .mt .mt-pfm-five .mt-pfm-name > div:first-child:not(.mt-col-sm) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mt .mt-pfm-tbl th:nth-child(2) { text-align: left; }
+.mt .mt-pfm-blockseg { margin-left: auto; }

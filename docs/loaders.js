@@ -52,7 +52,7 @@ dash.loader('kpi', {description: 'Đọc 3 khối Shop Nữ / Shop Nam / Shopee:
   }
   let ch = 0;
   while (ch < V.length && !(txt(ch, C) === 'Kênh' && /GMV target/i.test(txt(ch, C + 1)))) ch++;
-  const CHANNEL = {Video: ['gmv_video', 'nmv_video'], Live: ['gmv_live', 'nmv_live'], Social: ['gmv_social', null]};
+  const CHANNEL = {Video: ['gmv_video', 'nmv_video'], Live: ['gmv_live', 'nmv_live'], Social: ['gmv_social', 'nmv_social']};
   for (let r = ch + 1; r < V.length && txt(r, C); r++) {
     const keys = CHANNEL[txt(r, C)];
     if (!keys) continue;
@@ -81,6 +81,22 @@ dash.loader('kpi', {description: 'Đọc 3 khối Shop Nữ / Shop Nam / Shopee:
     if (txt(r, 31) === 'ROAS mục tiêu') add({key: 'meta:roas_target', shop_id: 'all', section: 'Meta', metric: 'roas_target', label: 'ROAS mục tiêu', actual: num(txt(r, 32))});
     if (txt(r, 31) === 'ROAS tối thiểu') add({key: 'meta:roas_min', shop_id: 'all', section: 'Meta', metric: 'roas_min', label: 'ROAS tối thiểu', actual: num(txt(r, 32))});
   }
+  // Thẻ Shopee ở trang tổng: GMV tổng gồm cả Social. Target cộng cả target Social để so cùng phạm vi;
+  // Social không có cột kỳ vọng nên cả tổng dùng tỷ lệ kỳ vọng ÷ target của dòng Video + Live.
+  const va = rows.find((r) => r.key === 'shp:gmv_total'), so = rows.find((r) => r.key === 'shp:gmv_social');
+  if (va) {
+    const target = va.target != null ? va.target + ((so && so.target) || 0) : null;
+    const actual = va.actual == null && (!so || so.actual == null) ? null : (va.actual || 0) + ((so && so.actual) || 0);
+    const expected = target && va.target && va.expected != null ? Math.round(target * va.expected / va.target) : null;
+    const near = (rows.find((r) => r.key === 'meta:near') || {}).actual ?? 0.8;
+    const status = !target || expected == null ? va.status : (actual || 0) >= target ? 'Hoàn thành' : (actual || 0) >= expected ? 'Đúng tiến độ' : (actual || 0) >= near * expected ? 'Chậm nhẹ' : 'Chậm tiến độ';
+    add({...shp, key: 'shp:gmv_all', section: 'Tổng', metric: 'gmv_all', label: 'GMV Aff (Video + Live + Social)', unit: 'VND', target, actual,
+      pct: target && actual != null ? actual / target : null, gap: target != null && actual != null ? target - actual : null,
+      expected, deviation: expected != null && actual != null ? actual - expected : null, status});
+  }
+  const nva = rows.find((r) => r.key === 'shp:nmv_total'), nso = rows.find((r) => r.key === 'shp:nmv_social');
+  if (nva) add({...shp, key: 'shp:nmv_all', section: 'Tổng', metric: 'nmv_all', label: 'NMV Aff (Video + Live + Social)', unit: 'VND',
+    actual: nva.actual == null && (!nso || nso.actual == null) ? null : (nva.actual || 0) + ((nso && nso.actual) || 0), status: nva.status});
   if (!rows.some((r) => r.metric === 'gmv_total')) throw new Error('Không tìm thấy dòng "GMV Aff (Video + Live)" trong tab Aff Target Planing');
   return {columns, rows};
 }});
@@ -412,6 +428,21 @@ dash.loader('months', {description: 'Danh sách tháng được chọn ở ô F3
   }
   if (!rows.length) throw new Error('Không tìm thấy danh sách tháng cho ô F3 (cột AF) trong tab Aff Target Planing');
   return {columns: ['month', 'period'], rows};
+}});
+
+dash.loader('raw_video_nu', {description: 'Số video theo ngày của Shop Nữ: cột Ngày và Số video (AI:AJ) trong tab RAW Video Nữ.', fn: ({answer}) => {
+  const V = (answer && answer.values) || [];
+  if (!V.length) throw new Error((answer && answer.error && (answer.error.message || answer.error)) || 'Google Sheets không trả về bảng số video');
+  const rows = [];
+  for (const row of V) {
+    const m = String((row && row[0]) || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!m) continue;
+    const t = String(row[1] == null ? '' : row[1]).replace(/[.\s]/g, '');
+    const n = Number(t);
+    rows.push({date: row[0].trim(), date_iso: m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'), videos: t !== '' && Number.isFinite(n) ? n : null});
+  }
+  if (!rows.length) throw new Error('Không tìm thấy cột Ngày trong tab RAW Video Nữ');
+  return {columns: ['date', 'date_iso', 'videos'], rows};
 }});
 
 dash.loader('history', {description: 'Lấy dòng TOTAL của từng tháng trong khối REPORT WEEKLY [TTS NỮ].', fn: ({answer}) => {

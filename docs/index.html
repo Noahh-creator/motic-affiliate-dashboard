@@ -13,11 +13,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MOTIC Aff">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="style.css?v=2026122601">
-<link rel="stylesheet" href="runrate.css?v=2026122601">
-<link rel="stylesheet" href="pfm.css?v=2026122601">
-<link rel="stylesheet" href="shp.css?v=2026122601">
-<link rel="stylesheet" href="web.css?v=2026122601">
+<link rel="stylesheet" href="style.css?v=2026122602">
+<link rel="stylesheet" href="runrate.css?v=2026122602">
+<link rel="stylesheet" href="pfm.css?v=2026122602">
+<link rel="stylesheet" href="shp.css?v=2026122602">
+<link rel="stylesheet" href="web.css?v=2026122602">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -41,7 +41,7 @@
         <h1 class="mt-title">Aff Target tháng <span data-draw="meta" data-key="meta:month" data-f="label" class="dash-skeleton" data-fetchpriority="high">—</span></h1>
       </div>
     </div>
-    <div class="mt-daychip">Update Ngày <b data-draw="meta" data-key="meta:days" data-f="actual" data-fmt="int" class="dash-skeleton">—</b> · <b data-draw="meta" data-key="meta:time" data-f="actual" data-fmt="pct0" class="dash-skeleton">—</b> tháng</div>
+    <div class="mt-daychip">Update Ngày <b data-draw="update_day" data-f="day" data-source="raw_video_nu kpi" class="dash-skeleton">—</b> · <b data-draw="update_day" data-f="pct" data-source="raw_video_nu kpi" class="dash-skeleton">—</b> tháng</div>
   </header>
 
   <nav class="mt-nav" aria-label="Điều hướng">
@@ -235,12 +235,7 @@
         <button class="is-on" data-pfm-shop="nu" aria-pressed="true">Shop Nữ</button>
         <button data-pfm-shop="nam" aria-pressed="false">Shop Nam</button>
       </div>
-    </div>
-    <div class="mt-rr-head">
-      <div class="mt-rr-headtxt">
-        <h2 class="mt-rr-title">PFM KOC/KOL Actual</h2>
-      </div>
-      <div class="mt-rr-seg" role="group" aria-label="Đợt video">
+      <div class="mt-rr-seg mt-pfm-blockseg" role="group" aria-label="Đợt video">
         <button class="is-on" data-pfm-block="old" aria-pressed="true">Old Video</button>
         <button data-pfm-block="new" aria-pressed="false">New Video</button>
       </div>
@@ -425,23 +420,23 @@
       <article class="mt-board mt-shop-shp" id="board-shp" data-embeddable="" data-fetchpriority="high">
         <div class="mt-hero mt-hero-sm">
           <div class="mt-hero-top">
-            <div><div class="mt-board-name">Shopee</div><div class="mt-hero-label">GMV Aff (Video + Live)</div></div>
-            <span data-draw="chip" data-metric="gmv_total" data-shop="shp"></span>
+            <div><div class="mt-board-name">Shopee</div><div class="mt-hero-label">GMV Aff (Video + Live + Social)</div></div>
+            <span data-draw="chip" data-metric="gmv_all" data-shop="shp"></span>
           </div>
           <div class="mt-hero-num">
-            <span class="mt-big" data-draw="m" data-metric="gmv_total" data-f="actual" data-fmt="vnd" data-shop="shp">—</span>
-            <span class="mt-of">/ <span data-draw="m" data-metric="gmv_total" data-f="target" data-fmt="vnd" data-shop="shp">—</span></span>
+            <span class="mt-big" data-draw="m" data-metric="gmv_all" data-f="actual" data-fmt="vnd" data-shop="shp">—</span>
+            <span class="mt-of">/ <span data-draw="m" data-metric="gmv_all" data-f="target" data-fmt="vnd" data-shop="shp">—</span></span>
           </div>
-          <div class="mt-bar" data-draw="bar" data-metric="gmv_total" data-shop="shp"></div>
+          <div class="mt-bar" data-draw="bar" data-metric="gmv_all" data-shop="shp"></div>
           <div class="mt-hero-legend"><span>Thanh màu = thực đạt</span><span>Vạch đứng = kỳ vọng đến nay</span></div>
           <div class="mt-hero-stats">
-            <div><span class="mt-k">Hoàn thành</span><b data-draw="m" data-metric="gmv_total" data-f="pct" data-fmt="pct" data-shop="shp">—</b></div>
-            <div><span class="mt-k">Kỳ vọng đến nay</span><b data-draw="m" data-metric="gmv_total" data-f="expected" data-fmt="vnd" data-shop="shp">—</b></div>
-            <div><span class="mt-k">Lệch tiến độ</span><b data-draw="m" data-metric="gmv_total" data-f="deviation" data-fmt="signed" data-shop="shp">—</b></div>
+            <div><span class="mt-k">Hoàn thành</span><b data-draw="m" data-metric="gmv_all" data-f="pct" data-fmt="pct" data-shop="shp">—</b></div>
+            <div><span class="mt-k">Kỳ vọng đến nay</span><b data-draw="m" data-metric="gmv_all" data-f="expected" data-fmt="vnd" data-shop="shp">—</b></div>
+            <div><span class="mt-k">Lệch tiến độ</span><b data-draw="m" data-metric="gmv_all" data-f="deviation" data-fmt="signed" data-shop="shp">—</b></div>
           </div>
           <div class="mt-hero-nmv">
-            <div><span class="mt-k">NMV Aff (Video + Live)</span><b data-draw="m" data-metric="nmv_total" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></div>
-            <div class="mt-nmv-split"><span>Video <b data-draw="m" data-metric="nmv_video" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></span><span>Live <b data-draw="m" data-metric="nmv_live" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></span></div>
+            <div><span class="mt-k">NMV Aff (Video + Live + Social)</span><b data-draw="m" data-metric="nmv_all" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></div>
+            <div class="mt-nmv-split"><span>Video <b data-draw="m" data-metric="nmv_video" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></span><span>Live <b data-draw="m" data-metric="nmv_live" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></span><span>Social <b data-draw="m" data-metric="nmv_social" data-f="actual" data-fmt="vnd" data-shop="shp">—</b></span></div>
           </div>
           <button class="mt-board-go" data-go="shp">Xem chi tiết Shopee →</button>
         </div>
@@ -880,21 +875,21 @@
     <ul>
       <li>Kỳ vọng đến nay = target tháng × % thời gian đã qua (lấy từ ô % Completion của sheet).</li>
       <li>Lệch tiến độ = thực đạt − kỳ vọng đến nay. Số âm là đang chậm.</li>
-      <li>Ở "Cả 3 shop", mỗi shop hiển thị riêng, không cộng gộp số. GMV Aff (Video + Live) của Shopee chưa gồm GMV Social.</li>
+      <li>Ở "Cả 3 shop", mỗi shop hiển thị riêng, không cộng gộp số. GMV và NMV tổng trên thẻ Shopee gồm Video + Live + Social (target GMV cũng cộng cả Social).</li>
       <li>Run rate = đã dùng ÷ số ngày đã qua × số ngày trong tháng.</li>
       <li>Số video ở thẻ "Video on air" lấy từ tab Aff Target Planing; biểu đồ theo tuần và theo tháng lấy từ Weekly Report nên có thể lệch vài video.</li>
     </ul>
   </details>
 </div>
 </div>
-<script src="config.js?v=2026122601"></script>
-<script src="shim.js?v=2026122601"></script>
-<script src="loaders.js?v=2026122601"></script>
-<script src="xlsx.js?v=2026122601"></script>
-<script src="app.js?v=2026122601"></script>
-<script src="runrate.js?v=2026122601"></script>
-<script src="pfm.js?v=2026122601"></script>
-<script src="shp.js?v=2026122601"></script>
-<script src="motion.js?v=2026122601"></script>
+<script src="config.js?v=2026122602"></script>
+<script src="shim.js?v=2026122602"></script>
+<script src="loaders.js?v=2026122602"></script>
+<script src="xlsx.js?v=2026122602"></script>
+<script src="app.js?v=2026122602"></script>
+<script src="runrate.js?v=2026122602"></script>
+<script src="pfm.js?v=2026122602"></script>
+<script src="shp.js?v=2026122602"></script>
+<script src="motion.js?v=2026122602"></script>
 </body>
 </html>

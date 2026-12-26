@@ -495,6 +495,34 @@
     el.replaceChildren(MT.mark(MT.fmt(m.r[f], el.dataset.fmt || 'text'), 'kpi', f, m.i));
   });
 
+  // Ô "Update Ngày": ngày cuối của tháng đang xem đã có video trong RAW Video Nữ.
+  // Không đọc được bảng đó, hoặc bảng đang chọn tháng khác, thì lấy theo tab Aff Target Planing.
+  dash.draw('update_day', (el) => {
+    const month = MT.meta('meta:month');
+    const raw = dash.data('raw_video_nu');
+    if (!MT.ready(el, raw.status === 'loading' ? 'loading' : month.status)) return;
+    const f = el.dataset.f;
+    const m = String((month.r || {}).label || '').match(/^(\d{1,2})\/(\d{4})$/);
+    let last = -1;
+    if (m && raw.status === 'ok') {
+      const period = m[2] + '-' + m[1].padStart(2, '0');
+      raw.data.forEach((r, i) => {
+        if (r.videos > 0 && r.date_iso.startsWith(period) && (last < 0 || r.date_iso > raw.data[last].date_iso)) last = i;
+      });
+    }
+    // chỉ ghi vào chính ô đang vẽ: ghi chú đặt trên chữ số, không đặt lên khung bên ngoài
+    const show = (node, note) => { node.title = note; el.replaceChildren(node); };
+    if (last >= 0) {
+      const day = Number(raw.data[last].date_iso.slice(8));
+      const text = f === 'day' ? MT.fmt(day, 'int') : MT.fmt(day / new Date(Number(m[2]), Number(m[1]), 0).getDate(), 'pct0');
+      show(MT.mark(text, 'raw_video_nu', 'date', last), 'Ngày mới nhất có video trong sheet RAW Video Nữ');
+      return;
+    }
+    const sheet = MT.meta(f === 'day' ? 'meta:days' : 'meta:time');
+    if (!sheet.r || sheet.r.actual == null) { el.replaceChildren('—'); return; }
+    show(MT.mark(MT.fmt(sheet.r.actual, f === 'day' ? 'int' : 'pct0'), 'kpi', 'actual', sheet.i), 'Theo tab Aff Target Planing');
+  });
+
   dash.draw('chip', (el) => {
     const m = MT.metric(el.dataset.metric, el.dataset.shop);
     if (m.status !== 'ok' || !m.r) { el.replaceChildren(); return; }
